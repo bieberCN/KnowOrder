@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "general-organization-knowledge",
+  "pack_version": 1,
+  "knowledge_base": {
+    "name": "组织知识库",
+    "purpose": "集中管理制度规范、项目资料、技术文档和常见问题，支持带来源的检索与受控更新。",
+    "language": "zh-CN"
+  },
+  "taxonomy": {
+    "version": 1,
+    "respect_manual_locks": true,
+    "folders": [
+      {"path": "制度规范", "description": "已确认的制度及操作流程"},
+      {"path": "制度规范/管理制度", "description": "组织发布的管理办法，不将草稿当成正式政策"},
+      {"path": "项目资料", "description": "项目计划、决策与复盘"},
+      {"path": "技术文档", "description": "设计、接口及使用说明"},
+      {"path": "常见问题", "description": "经证据核对的问题解答"},
+      {"path": "待确认", "description": "归属或来源尚未确定的材料"}
+    ],
+    "tags": ["制度文件", "操作流程", "项目决策", "技术说明", "待确认"]
+  },
+  "processing": {
+    "classification": true,
+    "classification_mode": "suggest",
+    "wiki": true,
+    "graph": false,
+    "preserve_original_files": true,
+    "model_aliases": {"classification": "default-chat", "summary": "default-chat", "embedding": "default-embedding"}
+  },
+  "maintenance": {
+    "mode": "review_first",
+    "triggers": ["document.created", "document.revised", "document.withdrawn", "source.sync.completed", "feedback.submitted", "permission.changed"],
+    "require_evidence": true,
+    "approval_bound_to_content_hash": true,
+    "auto_publish_kinds": [],
+    "budget": {"max_artifacts": 20, "max_model_calls": 30, "max_estimated_tokens": 120000, "max_runtime_seconds": 900, "max_step_retries": 2}
+  },
+  "sources": [
+    {"id": "public-reference-example", "type": "rss", "url": "https://example.org/knowledge/feed.xml", "enabled": false, "schedule": {"cron": "0 9 * * *", "timezone": "Asia/Shanghai"}}
+  ],
+  "documents": []
+}

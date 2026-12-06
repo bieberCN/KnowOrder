@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.org/zhixu/knowledge-pack-1.0.schema.json",
+  "title": "通用知识库包清单草案",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "pack_id", "pack_version", "knowledge_base", "taxonomy", "processing", "maintenance", "documents"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "pack_id": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z][a-z0-9-]*$"},
+    "pack_version": {"type": "integer", "minimum": 1},
+    "knowledge_base": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "purpose", "language"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 128},
+        "purpose": {"type": "string", "minLength": 1, "maxLength": 4000},
+        "language": {"type": "string", "minLength": 2, "maxLength": 35}
+      }
+    },
+    "taxonomy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "folders", "tags", "respect_manual_locks"],
+      "properties": {
+        "version": {"type": "integer", "minimum": 1},
+        "respect_manual_locks": {"const": true},
+        "folders": {
+          "type": "array", "maxItems": 500,
+          "items": {"type": "object", "additionalProperties": false, "required": ["path", "description"], "properties": {"path": {"$ref": "#/definitions/relativePath"}, "description": {"type": "string", "maxLength": 1000}}}
+        },
+        "tags": {"type": "array", "maxItems": 200, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 128}}
+      }
+    },
+    "processing": {
+      "type": "object", "additionalProperties": false,
+      "required": ["classification", "classification_mode", "wiki", "graph", "model_aliases", "preserve_original_files"],
+      "properties": {
+        "classification": {"type": "boolean"},
+        "classification_mode": {"enum": ["suggest", "auto_unlocked"]},
+        "wiki": {"type": "boolean"},
+        "graph": {"type": "boolean"},
+        "preserve_original_files": {"const": true},
+        "model_aliases": {"type": "object", "additionalProperties": false, "required": ["classification", "summary", "embedding"], "properties": {"classification": {"type": "string", "minLength": 1}, "summary": {"type": "string", "minLength": 1}, "embedding": {"type": "string", "minLength": 1}}}
+      }
+    },
+    "maintenance": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "triggers", "require_evidence", "approval_bound_to_content_hash", "auto_publish_kinds", "budget"],
+      "properties": {
+        "mode": {"enum": ["review_first", "policy_controlled"]},
+        "triggers": {"type": "array", "uniqueItems": true, "items": {"enum": ["document.created", "document.revised", "document.withdrawn", "source.sync.completed", "feedback.submitted", "maintenance.scheduled", "permission.changed"]}},
+        "require_evidence": {"const": true},
+        "approval_bound_to_content_hash": {"const": true},
+        "auto_publish_kinds": {"type": "array", "uniqueItems": true, "items": {"enum": ["classification", "tags", "summary", "wiki"]}},
+        "budget": {"type": "object", "additionalProperties": false, "required": ["max_artifacts", "max_model_calls", "max_estimated_tokens", "max_runtime_seconds", "max_step_retries"], "properties": {"max_artifacts": {"type": "integer", "minimum": 1, "maximum": 1000}, "max_model_calls": {"type": "integer", "minimum": 1, "maximum": 1000}, "max_estimated_tokens": {"type": "integer", "minimum": 1, "maximum": 10000000}, "max_runtime_seconds": {"type": "integer", "minimum": 30, "maximum": 14400}, "max_step_retries": {"type": "integer", "minimum": 0, "maximum": 5}}}
+      }
+    },
+    "sources": {
+      "type": "array", "maxItems": 100,
+      "items": {"type": "object", "additionalProperties": false, "required": ["id", "type", "url", "enabled", "schedule"], "properties": {"id": {"type": "string", "minLength": 1}, "type": {"enum": ["rss", "web"]}, "url": {"type": "string", "format": "uri", "pattern": "^https://"}, "enabled": {"type": "boolean"}, "schedule": {"type": "object", "additionalProperties": false, "required": ["cron", "timezone"], "properties": {"cron": {"type": "string", "minLength": 1, "maxLength": 100}, "timezone": {"type": "string", "minLength": 1, "maxLength": 100}}}}}
+    },
+    "documents": {
+      "type": "array", "maxItems": 10000,
+      "items": {"type": "object", "additionalProperties": false, "required": ["relative_path", "content_hash", "folder_path", "tags"], "properties": {"relative_path": {"$ref": "#/definitions/relativePath"}, "content_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "folder_path": {"$ref": "#/definitions/relativePath"}, "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 128}}}}
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"maintenance": {"properties": {"mode": {"const": "review_first"}}, "required": ["mode"]}}}, "then": {"properties": {"maintenance": {"properties": {"auto_publish_kinds": {"maxItems": 0}}}}}}
+  ],
+  "definitions": {
+    "relativePath": {"type": "string", "maxLength": 1024, "pattern": "^(?!/)(?!.*\\\\)(?!.*:)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*//)[^\\u0000-\\u001f]*$"}
+  }
+}

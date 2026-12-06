@@ -1,0 +1,210 @@
+{
+  "schema_version": "1.0",
+  "checked_at": "2026-12-06",
+  "repository": "https://github.com/Tencent/WeKnora",
+  "candidate_tag": "v0.9.1",
+  "candidate_commit": "71c32af9273482e0dad013d0e3bea2f4d719516c",
+  "inspected_main_commit": "2bb781eb6a25bc48c0d5b52d1d7ee259d8996a90",
+  "source_checkout_present": false,
+  "upstream_compiled": false,
+  "partial_source_review": true,
+  "existing_extension_targets": [
+    {
+      "path": "go.mod",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "b92e87536461851d807d258fa2f4823df0e32aa8",
+      "content_read": true
+    },
+    {
+      "path": "frontend/package.json",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "231e3ec50d0a66c60211a278897924885e9db283",
+      "content_read": true
+    },
+    {
+      "path": "docs/LITE.md",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "cb109f1e72b96995aa344561d6b27f7ab986a75e",
+      "content_read": true
+    },
+    {
+      "path": "internal/types/knowledge.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "c62a1c9e25ad46c1dff8011da49164a11ccffa80",
+      "content_read": true
+    },
+    {
+      "path": "internal/types/knowledge_folder.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "dd263637dbe32641e4fbd3e5b834d4f858605041",
+      "content_read": true
+    },
+    {
+      "path": "internal/types/knowledgebase.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "761672c454cf70b32e5843013230b62913649720",
+      "content_read": true
+    },
+    {
+      "path": "internal/application/service/knowledge_auto_tag.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "971abd5cdb875b748ae061b439502a59dd9381c9",
+      "content_read": false
+    },
+    {
+      "path": "internal/application/service/knowledge_post_process.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "0f22f35a5a0639e27d382dd53915f4dbba36e1f6",
+      "content_read": true
+    },
+    {
+      "path": "frontend/src/views/knowledge/KnowledgeBase.vue",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "11fdcbb6b2bb63470ee27dbd5a947ecec75d4232",
+      "content_read": false
+    },
+    {
+      "path": "frontend/src/views/knowledge/components/KbFolderTree.vue",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "ebfbc13f3bdaeb06cf59e278dc070a2572956e8a",
+      "content_read": false
+    },
+    {
+      "path": "internal/router/routes_knowledge.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "b750bdd87114fb4dd207073c10ab5f2b4acc1581",
+      "content_read": true
+    },
+    {
+      "path": "frontend/src/api/knowledge-base/index.ts",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "7bb109ab9271c285d7902cf0ae4067880d44a791",
+      "content_read": false
+    },
+    {
+      "path": "internal/datasource/connector.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "c50477e0861e1cddf6b972853a747cdcd682fe33",
+      "content_read": false
+    },
+    {
+      "path": "internal/datasource/scheduler.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "c81e28430a305da11dc946824dd3eaa19f70c570",
+      "content_read": false
+    },
+    {
+      "path": "internal/agent/policy/policy.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "d894e6117eedc8272f7dd81a51a6288e8ab1afc8",
+      "content_read": true
+    },
+    {
+      "path": "internal/agent/approval/gate.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "1f98e8af86b726e643c62d6d999acba423760956",
+      "content_read": false
+    },
+    {
+      "path": "internal/application/service/wiki_page.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "f7e6c0f4a8cb3762c41c58a54f45659548f87792",
+      "content_read": false
+    },
+    {
+      "path": "internal/application/service/wiki_ingest.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "40475d6d350a3413f71099cb229e69347a662d93",
+      "content_read": false
+    },
+    {
+      "path": "internal/agent/tools/wiki_write_page.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "362f5b49718483821b6c60fb8803107d608889c8",
+      "content_read": false
+    },
+    {
+      "path": "frontend/src/views/automation",
+      "present": true,
+      "kind": "tree",
+      "blob_sha": "584f48889c9bc03ecca7e73b297b45fe175ab720",
+      "content_read": false
+    },
+    {
+      "path": "frontend/src/api/automation.ts",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "aeb39931f374d1c93ff8c49ab35155ffb6837d85",
+      "content_read": false
+    },
+    {
+      "path": "internal/router/router.go",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "0f3b39bfd74250073eab3d99800d6ef354632b3f",
+      "content_read": false
+    },
+    {
+      "path": "frontend/src/router/index.ts",
+      "present": true,
+      "kind": "blob",
+      "blob_sha": "3ffdd9611ad7478a096487105f45c88070a82f7a",
+      "content_read": false
+    },
+    {
+      "path": "migrations/versioned",
+      "present": true,
+      "kind": "tree",
+      "blob_sha": "fe7958cb9304180ff0550377431a83d120fce408",
+      "content_read": false
+    },
+    {
+      "path": "migrations/sqlite",
+      "present": true,
+      "kind": "tree",
+      "blob_sha": "a42f2307fd8fc3f4f71858a8c736aac6ea1c4652",
+      "content_read": false
+    }
+  ],
+  "new_extension_targets": [
+    "internal/application/service/knowledge_maintenance.go",
+    "internal/application/service/knowledge_pack.go",
+    "internal/handler/knowledge_maintenance.go",
+    "internal/application/repository/knowledge_maintenance.go",
+    "internal/types/knowledge_maintenance.go",
+    "frontend/src/views/maintenance",
+    "frontend/src/views/knowledge/ClassificationReview.vue"
+  ],
+  "not_in_candidate_but_read_on_main": [
+    "internal/application/service/wiki_ingest_publication.go"
+  ],
+  "secondary_reference": {
+    "repository": "https://github.com/lingluo1hao/enterprise-ai",
+    "inspected_commit": "4705c95b0a7fa17ae47efc81c75807c724d5507f"
+  },
+  "open_questions": [
+    "WeKnora完整构建与部署尚未验证",
+    "来源修订、删除传播和多索引发布需要实际集成测试",
+    "标签版与main中恢复和发布改动需要逐提交评估",
+    "专门架构参考文档未提供；已查看本地三张参考图片"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "general-organization-knowledge",
+  "pack_version": 1,
+  "knowledge_base": {
+    "name": "组织知识库",
+    "purpose": "集中管理制度规范、项目资料、技术文档和常见问题，支持带来源的检索与受控更新。",
+    "language": "zh-CN"
+  },
+  "taxonomy": {
+    "version": 1,
+    "respect_manual_locks": true,
+    "folders": [
+      {
+        "path": "制度规范",
+        "description": "已确认的制度及操作流程"
+      },
+      {
+        "path": "制度规范/管理制度",
+        "description": "组织发布的管理办法，不将草稿当成正式政策"
+      },
+      {
+        "path": "项目资料",
+        "description": "项目计划、决策与复盘"
+      },
+      {
+        "path": "技术文档",
+        "description": "设计、接口及使用说明"
+      },
+      {
+        "path": "常见问题",
+        "description": "经证据核对的问题解答"
+      },
+      {
+        "path": "待确认",
+        "description": "归属或来源尚未确定的材料"
+      }
+    ],
+    "tags": [
+      "制度文件",
+      "操作流程",
+      "项目决策",
+      "技术说明",
+      "待确认"
+    ]
+  },
+  "binding_hash": "3ccb8059d1386a834999c522ed5fa33aed4681050ba8ed89fca752c011b80951"
+}

@@ -1,0 +1,149 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "知识库打标候选",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "file_id",
+    "source_revision_id",
+    "source_content_hash",
+    "taxonomy_hash",
+    "decision",
+    "suggested_folder",
+    "suggested_tags",
+    "evidence",
+    "reason"
+  ],
+  "properties": {
+    "file_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_revision_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_content_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "taxonomy_hash": {
+      "const": "3ccb8059d1386a834999c522ed5fa33aed4681050ba8ed89fca752c011b80951"
+    },
+    "decision": {
+      "enum": [
+        "propose",
+        "keep",
+        "needs_review"
+      ]
+    },
+    "suggested_folder": {
+      "enum": [
+        "制度规范",
+        "制度规范/管理制度",
+        "项目资料",
+        "技术文档",
+        "常见问题",
+        "待确认",
+        null
+      ]
+    },
+    "suggested_tags": {
+      "type": "array",
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "制度文件",
+          "操作流程",
+          "项目决策",
+          "技术说明",
+          "待确认"
+        ]
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_revision_id",
+          "locator",
+          "excerpt"
+        ],
+        "properties": {
+          "source_revision_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "excerpt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      }
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "const": "propose"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "minItems": 1
+          },
+          "suggested_folder": {
+            "enum": [
+              "制度规范",
+              "制度规范/管理制度",
+              "项目资料",
+              "技术文档",
+              "常见问题",
+              "待确认"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "keep",
+              "needs_review"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "suggested_folder": {
+            "type": "null"
+          },
+          "suggested_tags": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ]
+}
