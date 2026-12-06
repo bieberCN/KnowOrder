@@ -1,0 +1,21 @@
+# Overlay for the pinned upstream docker-compose.yml; requires Compose 2.24.4+.
+# Database, Redis, app API and document-reader ports remain internal.
+services:
+  frontend:
+    container_name: KnowOrder-frontend
+    ports: !override
+      - "127.0.0.1:${FRONTEND_PORT:-18080}:80"
+  app:
+    container_name: KnowOrder-app
+    ports: !reset []
+  postgres:
+    container_name: KnowOrder-postgres
+  redis:
+    container_name: KnowOrder-redis
+    volumes:
+      - knoworder-redis-data:/data
+  docreader:
+    container_name: KnowOrder-docreader
+
+volumes:
+  knoworder-redis-data:

@@ -51,6 +51,18 @@ python3 weknora-custom/tools/generate_tagger_skill.py weknora-custom/examples/kn
 
 生成器不调用模型，不上传文件，不安装技能，也不写入知识库。
 
+## 配置运行环境
+
+在可联网且允许 sudo 的 Amazon Linux 2023 服务器普通终端执行：
+
+```bash
+bash scripts/setup-runtime.sh
+```
+
+脚本下载固定源码、安装 Docker / Compose、生成不入库的私有配置，并启动上游基线容器。默认仅本机 `127.0.0.1:18080` 访问；完整数据位置、SSH 隧道、首次模型设置及检查方式见 [运行环境说明](deploy/README.md)。此启动不包含尚未实现的 KnowOrder 产品改造。
+
+只在本地准备配置：`bash scripts/setup-runtime.sh --prepare-only`。配置和密钥位于 `.runtime/.env`，重复运行不轮换已有密钥。
+
 ## 数据与许可
 
 原始附件由本地磁盘或对象存储保存；笔记、目录、tag、版本、关系和权限由数据库保存；检索索引可以重建。备份应同时覆盖数据库与原始附件。
