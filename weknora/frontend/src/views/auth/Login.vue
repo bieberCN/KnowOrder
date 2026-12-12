@@ -38,10 +38,10 @@
     <div class="showcase-section teaching-showcase">
       <div class="showcase-content">
         <p class="teaching-kicker">湘潭理工学院 · 知序</p>
-        <h1 class="showcase-subtitle">{{ campusZh ? '一处教学空间，\n连接每一次成长。' : 'Make knowledge visible. Make learning happen.' }}</h1>
-        <p class="showcase-description">{{ campusZh ? '面向计算机科学与技术专业的 AI 教学空间。连接微课、课件、实验与案例，把每一次课堂探索变成可积累的教学成果。' : 'An AI-assisted teaching space for computer science. Connect micro-lessons, slides, experiments and cases.' }}</p>
-        <div class="login-academy" aria-hidden="true"><div class="login-academy-lines"></div><img src="/xtit/emblem.png" alt=""><span>知序</span><p>学习有迹，教学有序</p></div>
-        <p class="campus-source-note">{{ campusZh ? '统一登录 · 按授权进入学生、教师或教务空间' : '10 example courses · 7 material types · One teaching space' }}</p>
+        <h1 class="showcase-subtitle">{{ campusZh ? '让知识有序，\n让灵感发生。' : 'Make knowledge visible. Make learning happen.' }}</h1>
+        <p class="showcase-description">{{ campusZh ? '与知识对话，让教与学更进一步。' : 'A conversation with knowledge. A new possibility for learning.' }}</p>
+        <div class="knowledge-art" aria-hidden="true"><img src="/knoworder/knowledge-art.svg" alt=""></div>
+        <p class="campus-source-note">{{ campusZh ? '统一登录 · 按授权进入学生、教师或教务空间' : 'One space for learning and teaching' }}</p>
       </div>
     </div>
 

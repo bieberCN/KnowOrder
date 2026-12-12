@@ -6,6 +6,8 @@ import {onboardAPI,type OnboardPreview,type OnboardResult} from '@/api/campus/on
 
 const route=useRoute()
 const invite=ref(String(route.query.invite||''))
+const enteredInvite=ref('')
+const hasInvite=computed(()=>!!invite.value)
 const preview=ref<OnboardPreview|null>(null)
 const loading=ref(true)
 const error=ref('')
@@ -46,6 +48,7 @@ function validate():string{
   return ''
 }
 async function load(){
+  if(!invite.value){loading.value=false;return}
   loading.value=true;error.value=''
   try{
     preview.value=await onboardAPI.preview(invite.value)
@@ -63,6 +66,12 @@ async function submit(){
     else{payload.student_no=form.value.no.trim();if(form.value.class_id)payload.class_id=form.value.class_id}
     done.value=await onboardAPI.onboard(payload)
   }catch(e){error.value=message(e)}finally{busy.value=false}
+}
+function enterInvite(){
+  const v=enteredInvite.value.trim()
+  if(!v){MessagePlugin.warning('请粘贴邀请码');return}
+  invite.value=v
+  load()
 }
 onMounted(load)
 </script>
@@ -86,7 +95,15 @@ onMounted(load)
   <section class="onboard-access">
     <a class="onboard-about" href="/login">已有账号?返回登录</a>
     <div class="onboard-card">
-      <template v-if="loading">
+      <template v-if="!hasInvite">
+        <span class="onboard-eyebrow">INVITE</span>
+        <h2>输入邀请码</h2>
+        <p class="onboard-hint">粘贴教务或教师发给你的邀请码,即可开通校园账号。</p>
+        <t-input v-model="enteredInvite" placeholder="粘贴邀请码" size="large" clearable @enter="enterInvite"/>
+        <div class="onboard-actions"><t-button theme="primary" block :disabled="!enteredInvite.trim()" @click="enterInvite">查看邀请并开通</t-button></div>
+        <div class="onboard-secondary"><a href="/login">返回登录</a></div>
+      </template>
+      <template v-else-if="loading">
         <p class="onboard-loading">正在读取邀请信息…</p>
       </template>
       <template v-else-if="error&&!preview">

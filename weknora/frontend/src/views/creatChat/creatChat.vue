@@ -2,8 +2,9 @@
     <div class="dialogue-wrap">
         <div class="dialogue-answers">
             <div class="dialogue-title" style="--wails-draggable: drag">
-                <span style="--wails-draggable: drag">{{ $t('createChat.title') }}</span>
+                <span style="--wails-draggable: drag">{{ locale.startsWith('zh') ? '你好，我是知序' : $t('createChat.title') }}</span>
             </div>
+            <p class="knoworder-chat-subtitle">{{ locale.startsWith('zh') ? '从一个问题开始，探索你的知识。' : 'Start with a question. Explore your knowledge.' }}</p>
             <!-- 推荐问题 -->
             <div ref="sqContainerRef" class="suggested-questions-container">
                 <!-- 骨架屏占位 -->
@@ -102,7 +103,7 @@ onBeforeRouteLeave((to) => {
 });
 const uiStore = useUIStore();
 const deploymentCapabilities = useDeploymentCapabilitiesStore();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { navigateToKnowledgeBaseList } = useKnowledgeBaseCreationNavigation();
 
 const hostSandboxEnabled = computed(() =>

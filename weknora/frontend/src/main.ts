@@ -8,6 +8,7 @@ import "tdesign-vue-next/dist/tdesign.css";
 import "@/assets/theme/theme.css";
 import "@/assets/theme/knoworder-tokens.css";
 import "@/assets/theme/knoworder-skin.css";
+import "@/assets/theme/knoworder-visual.css";
 import "@/assets/theme/tdesign-overrides.less";
 import "@/assets/dropdown-menu.less";
 import "@/components/css/chat-hljs-theme.less";

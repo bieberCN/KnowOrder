@@ -1,8 +1,8 @@
 <template>
   <div class="user-profile">
     <div class="section-header">
-      <h2>{{ $t('userProfile.title') }}</h2>
-      <p class="section-description">{{ $t('userProfile.description') }}</p>
+      <h2>{{ mode === 'password' ? $t('userProfile.changePassword.label') : (locale.startsWith('zh') ? '个人信息' : $t('userProfile.title')) }}</h2>
+      <p class="section-description">{{ mode === 'password' ? $t('userProfile.changePassword.description') : $t('userProfile.description') }}</p>
     </div>
 
     <!-- Loading -->
@@ -22,6 +22,7 @@
 
     <!-- Content -->
     <div v-else class="settings-group">
+      <template v-if="mode !== 'password'">
       <!-- 用户 ID -->
       <div class="setting-row">
         <div class="setting-info">
@@ -66,8 +67,9 @@
         </div>
       </div>
 
+      </template>
       <!-- 修改密码：与其它 setting-row 同款只读行 + 编辑入口，表单进原地 popup -->
-      <div class="setting-row">
+      <div v-if="mode !== 'profile'" class="setting-row">
         <div class="setting-info">
           <label>{{ $t('userProfile.changePassword.label') }}</label>
           <p class="desc">
@@ -184,6 +186,8 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { useI18n } from 'vue-i18n'
 import { newPasswordRules } from '@/utils/passwordPolicy'
+
+withDefaults(defineProps<{ mode?: 'profile' | 'password' | 'all' }>(), { mode: 'all' })
 
 const { t, locale } = useI18n()
 const router = useRouter()

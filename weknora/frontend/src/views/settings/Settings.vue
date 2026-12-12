@@ -1,5 +1,5 @@
 <template>
-  <SettingsModalShell :visible="visible" :title="$t('general.settings')" overlay-class="all-settings-overlay"
+  <SettingsModalShell :visible="visible" :title="$t('general.personalSettings')" overlay-class="all-settings-overlay"
     @close="modalShell.requestClose">
     <template #nav>
       <template v-for="group in navGroups" :key="group.key">
@@ -185,8 +185,10 @@
         <!-- 用户信息（账户基础信息：ID / 用户名 / 邮箱 / 注册时间）。
            用户的基本信息不该跟 owner 权限绑定。 -->
         <div v-if="currentSection === 'userprofile'" class="section">
-          <UserProfile />
+          <UserProfile mode="profile" />
         </div>
+
+        <div v-if="currentSection === 'password'" class="section"><UserProfile mode="password" /></div>
 
         <!-- 空间信息 -->
         <div v-if="currentSection === 'tenant'" class="section">
@@ -272,7 +274,7 @@ const router = useRouter()
 const uiStore = useUIStore()
 const authStore = useAuthStore()
 const deploymentCapabilities = useDeploymentCapabilitiesStore()
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 const hostSkills = computed(() => hostSkillsOnly(
   deploymentCapabilities.isSupported('settings.sandbox.remote'),
   deploymentCapabilities.isSupported('settings.sandbox.host'),
@@ -319,7 +321,8 @@ type NavGroup = {
 const SYSTEM_ADMIN_SECTIONS = SYSTEM_ADMIN_SETTINGS_SECTIONS
 
 const normalizeSettingsSection = (section: string) => {
-  return normalizeSettingsSectionFromQuery(section, route.query.tab as string | undefined)
+  const normalized = normalizeSettingsSectionFromQuery(section, route.query.tab as string | undefined)
+  return ['general', 'userprofile', 'password'].includes(normalized) ? normalized : 'userprofile'
 }
 
 const syncSettingsRoute = (sectionKey: string) => {
@@ -344,123 +347,14 @@ const isSectionSupported = (key: string): boolean => {
   return deploymentCapabilities.isSupported(SETTINGS_SECTION_CAPABILITY[key])
 }
 
-const canSeeSection = (key: string): boolean => {
-  if (isIntegrationSection(key)) {
-    const min = INTEGRATION_TAB_MIN_ROLE[integrationTabFromSection(key)]
-    if (!min) return true
-    if (authStore.canAccessAllTenants) return true
-    return authStore.hasRole(min)
-  }
-  if (SYSTEM_ADMIN_SECTIONS.has(key)) {
-    return authStore.isSystemAdmin
-  }
-  const min = SETTINGS_SECTION_MIN_ROLE[key] ?? 'viewer'
-  // canAccessAllTenants（superuser）和路由层一样必须 bypass，否则 cross-tenant
-  // 管理员看不到自己有权操作的入口（参考 TenantMembers.vue 的 canManage）。
-  if (authStore.canAccessAllTenants) return true
-  return authStore.hasRole(min)
-}
-
-const navItems = computed(() => {
-  // 一律走 SETTINGS_SECTION_MIN_ROLE 表，避免 ad-hoc isAdmin/isOwner 散落在多处。
-  // 服务端在每条路由上仍以 g.Viewer/Admin/Owner 为准，这里只决定 UI 是
-  // 否露入口；改动入口规则请同步更新 settingsAccess.ts 和对应后端路由。
-  const integrationItems: NavItem[] = INTEGRATION_PREVIEW_ITEMS.map((item) => ({
-    key: integrationSectionKey(item.key),
-    icon: item.icon.type === 'icon' ? item.icon.name : 'integration',
-    emoji: item.icon.type === 'emoji' ? item.icon.value : undefined,
-    label: t(`integrations.tabs.${item.key}`),
-  }))
-  const all: NavItem[] = [
-    { key: 'general', icon: 'setting', label: t('general.title') },
-    { key: 'ollama', icon: 'server', label: 'Ollama' },
-    { key: 'weknoracloud', icon: '', label: 'WeKnora Cloud' },
-    { key: 'models', icon: 'control-platform', label: t('settings.modelManagement') },
-    { key: 'websearch', icon: 'search', label: t('settings.webSearchConfig') },
-    { key: 'chathistory', icon: 'chat', label: t('chatHistorySettings.title') },
-    { key: 'defaults', icon: 'setting-1', label: t('defaultSettings.title') },
-    { key: 'memory', icon: 'bulletpoint', label: t('memoryWorkspaceSettings.title') },
-    { key: 'vectorstore', icon: 'data-base', label: t('settings.vectorStoreEngine') },
-    { key: 'parser', icon: 'file-search', label: t('settings.parserEngine') },
-    { key: 'storage', icon: 'cloud', label: t('settings.storageEngine') },
-    { key: 'sandbox', icon: 'code', label: t('settings.sandbox.title') },
-    { key: 'system', icon: 'info-circle', label: t('settings.versionInfo') },
-    { key: 'system-global', icon: 'server', label: t('settings.system') },
-    { key: 'model-catalog', icon: 'control-platform', label: t('modelCatalog.title') },
-    { key: 'runtime-queues', icon: 'queue', label: t('settings.taskQueue') },
-    { key: 'platform-api-keys', icon: 'secured', label: t('platformApiKeys.title') },
-    { key: 'system-audit-log', icon: 'history', label: t('system.globalSettings.audit.tabLabel') },
-    { key: 'userprofile', icon: 'user', label: t('userProfile.title') },
-    { key: 'mymemory', icon: 'bookmark', label: t('memorySettings.title') },
-    { key: 'assistant', icon: 'assistant', label: t('assistantSettings.title') },
-    { key: 'envvars', icon: 'key', label: envNavLabel() },
-    { key: 'credentialvault', icon: 'lock-on', label: t('credentialVault.title') },
-    { key: 'tenant', icon: 'user-circle', label: t('settings.tenantInfo') },
-    { key: 'members', icon: 'usergroup', label: t('tenantMember.title') },
-    ...integrationItems,
-  ]
-  // currentTenantRole 为空表示「membership 还没加载」—— 比起渲染整套
-  // viewer 入口然后角色一返回又消失，先卡住不渲染更稳，跟原先 members
-  // 入口的策略一致。
-  if (!authStore.currentTenantRole && !authStore.canAccessAllTenants) {
-    return [] as NavItem[]
-  }
-  // Keep product operations and Agent configuration; omit upstream cloud promotion.
-  const outsideProduct = new Set(['weknoracloud', 'integration-claw'])
-  return all.filter((it) => !outsideProduct.has(it.key) && canSeeSection(it.key) && isSectionSupported(it.key))
-})
-
-const navGroups = computed<NavGroup[]>(() => {
-  const itemMap = new Map(navItems.value.map((item) => [item.key, item]))
-  const pickItems = (keys: string[]) => keys.map((key) => itemMap.get(key)).filter(Boolean) as NavItem[]
-  // 分组：账户 → 空间 → 模型 → 发布集成 → 数据与扩展 → 系统管理 → 平台
-  // 关键调整：把个人偏好(general)和用户信息收进「账户」；
-  // 把空间内功能开关(chathistory)从「平台」挪到「空间」；
-  // 把检索引擎和外部集成合并为「数据与扩展」，避免两个 2~3 项的窄分组。
-  return [
-    {
-      key: 'account',
-      label: t('settings.navGroups.account'),
-      items: pickItems(['general', 'userprofile', 'assistant', 'mymemory', 'envvars', 'credentialvault']),
-    },
-    {
-      key: 'workspace',
-      label: t('settings.navGroups.workspace'),
-      items: pickItems(['tenant', 'members', 'defaults', 'chathistory', 'memory']),
-    },
-    {
-      key: 'models_runtime',
-      label: t('settings.navGroups.modelsRuntime'),
-      items: pickItems(['models', 'ollama', 'weknoracloud']),
-    },
-    {
-      key: 'integrations',
-      label: t('integrations.title'),
-      items: pickItems(INTEGRATION_PREVIEW_ITEMS.map((item) => integrationSectionKey(item.key))),
-    },
-    {
-      key: 'data_extensions',
-      label: t('settings.navGroups.dataExtensions'),
-      items: pickItems([
-        'vectorstore',
-        'parser',
-        'storage',
-        'sandbox',
-        'websearch',
-      ]),
-    },
-    {
-      key: 'system_administration',
-      label: t('settings.navGroups.systemAdministration'),
-      items: pickItems(['system-global', 'model-catalog', 'runtime-queues', 'platform-api-keys', 'system-audit-log']),
-    },
-    {
-      key: 'platform',
-      label: t('settings.navGroups.platform'),
-      items: pickItems(['system']),
-    },
-  ].filter((group) => group.items.length > 0)
-})
+// The account settings surface contains personal preferences only.
+const canSeeSection = (key: string): boolean => ['general', 'userprofile', 'password'].includes(key)
+const navItems = computed<NavItem[]>(() => [
+  { key: 'userprofile', icon: 'user', label: locale.value.startsWith('zh') ? '个人信息' : t('userProfile.title') },
+  { key: 'password', icon: 'lock-on', label: t('userProfile.changePassword.label') },
+  { key: 'general', icon: 'setting', label: locale.value.startsWith('zh') ? '界面设置' : t('general.title') },
+])
+const navGroups = computed<NavGroup[]>(() => [{ key: 'account', label: t('general.personalSettings'), items: navItems.value }])
 
 // 导航项点击处理
 const handleNavClick = (item: any) => {
@@ -584,10 +478,7 @@ watch(
       syncSettingsRoute(currentSection.value || 'general')
       return
     }
-    const normalizedSection = normalizeSettingsSectionFromQuery(
-      section,
-      typeof route.query.tab === 'string' ? route.query.tab : undefined,
-    )
+    const normalizedSection = normalizeSettingsSection(section)
     if (capabilitiesLoaded && !isSectionSupported(normalizedSection)) {
       MessagePlugin.warning(t('settings.capabilityUnavailable'))
       const fallback = navItems.value[0]?.key || 'general'

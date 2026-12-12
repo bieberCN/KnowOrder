@@ -1,4 +1,4 @@
-const CACHE_NAME = 'knoworder-campus-redesign-20261213-r2'
+const CACHE_NAME = 'knoworder-visual-20261213-r3'
 const OFFLINE_CACHE = 'knoworder-offline-v1'
 
 const STATIC_ASSETS = [
