@@ -132,6 +132,7 @@ const router = createRouter({
         { path: "campus/classes", name: "campusClasses", component: () => import("../views/campus/ClassesView.vue"), meta: { requiresAuth: true } },
         { path: "campus/invites", name: "campusInvites", component: () => import("../views/campus/InvitesView.vue"), meta: { requiresAuth: true } },
         { path: "campus/teachers", name: "campusTeachers", component: () => import("../views/campus/TeachersView.vue"), meta: { requiresAuth: true } },
+{ path: "campus/schedule", name: "campusSchedule", component: () => import("../views/campus/ScheduleView.vue"), meta: { requiresAuth: true } },
         {
           path: "tenant",
           redirect: "/platform/settings"

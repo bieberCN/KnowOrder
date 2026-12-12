@@ -1,6 +1,6 @@
 services:
   campus:
-    image: knoworder-campus:onboard-v5
+    image: knoworder-campus:sched-v7
     container_name: KnowOrder-campus
     restart: unless-stopped
     env_file:

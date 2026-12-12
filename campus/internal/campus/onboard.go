@@ -2,6 +2,7 @@ package campus
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -316,6 +317,15 @@ func (s *Server) finishOnboard(ctx context.Context, w http.ResponseWriter, tx pg
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return err
+	}
+	// 原生共享闭环：学生开通成功后立即加入学校组织与其班级/课程空间组织。
+	// 建号密码在此刻已知，可直接代学生登录拿 token；失败仅记日志，不阻断开通。
+	if role == "student" {
+		joinCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 90*time.Second)
+		if err := s.joinStudentOrg(joinCtx, userID, in.Password); err != nil {
+			log.Printf("onboard org join for %s failed (non-blocking): %v", userID, err)
+		}
+		cancel()
 	}
 	success(w, map[string]any{"email": internalEmail, "username": username, "role": role, "school_id": schoolID})
 	return nil

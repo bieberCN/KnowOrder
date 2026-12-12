@@ -94,6 +94,10 @@ func (s *Server) ensureSpace(w http.ResponseWriter, r *http.Request) error {
 	var existing Space
 	err = s.DB.QueryRow(r.Context(), `SELECT id,kind,ref_id,school_id,name,upstream_id,created_at FROM campus_spaces WHERE kind=$1 AND ref_id=$2`, in.Kind, in.RefID).Scan(&existing.ID, &existing.Kind, &existing.RefID, &existing.SchoolID, &existing.Name, &existing.UpstreamID, &existing.CreatedAt)
 	if err == nil {
+		// 原生共享落地（尽力而为，不阻断 ensure 响应）：确保空间组织 + 共享空间库
+		if e := s.syncSpaceUpstream(r.Context(), existing.ID); e != nil {
+			log.Printf("ensureSpace native sync for %s failed (best-effort): %v", existing.ID, e)
+		}
 		success(w, existing)
 		return nil
 	}
@@ -111,6 +115,9 @@ func (s *Server) ensureSpace(w http.ResponseWriter, r *http.Request) error {
 		// 并发下另一请求可能已建好同一映射：重查并返回
 		var again Space
 		if e2 := s.DB.QueryRow(r.Context(), `SELECT id,kind,ref_id,school_id,name,upstream_id,created_at FROM campus_spaces WHERE kind=$1 AND ref_id=$2`, in.Kind, in.RefID).Scan(&again.ID, &again.Kind, &again.RefID, &again.SchoolID, &again.Name, &again.UpstreamID, &again.CreatedAt); e2 == nil {
+			if e := s.syncSpaceUpstream(r.Context(), again.ID); e != nil {
+				log.Printf("ensureSpace native sync for %s failed (best-effort): %v", again.ID, e)
+			}
 			success(w, again)
 			return nil
 		}
@@ -118,6 +125,9 @@ func (s *Server) ensureSpace(w http.ResponseWriter, r *http.Request) error {
 	}
 	if err = s.auditEvent(r.Context(), a, "space.ensure", id, map[string]any{"school_id": school, "kind": in.Kind, "ref_id": in.RefID, "upstream_id": upstreamID}); err != nil {
 		return err
+	}
+	if e := s.syncSpaceUpstream(r.Context(), id); e != nil {
+		log.Printf("ensureSpace native sync for %s failed (best-effort): %v", id, e)
 	}
 	v, err := s.getSpace(r.Context(), id)
 	if err != nil {

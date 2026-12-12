@@ -529,6 +529,7 @@ const topMenuItems = computed<MenuItem[]>(() => {
       { title: '院系与专业', path: 'campus/departments', icon: 'organization' },
       { title: '班级', path: 'campus/classes', icon: 'zhishiku' },
       { title: '课程', path: 'campus/courses', icon: 'zhishiku' },
+      { title: '排课', path: 'campus/schedule', icon: 'artifact' },
       { title: '教师管理', path: 'campus/teachers', icon: 'organization' },
       { title: '考试与成绩', path: 'campus/exams', icon: 'artifact' },
       { title: '邀请中心', path: 'campus/invites', icon: 'agent' },

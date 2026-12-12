@@ -58,3 +58,9 @@ BEGIN
 END $$;
 CREATE TABLE IF NOT EXISTS campus_teacher_profiles(id text PRIMARY KEY,user_id text NOT NULL UNIQUE REFERENCES campus_users(id),teacher_no text NOT NULL UNIQUE,department_id text REFERENCES campus_departments(id),phone text NOT NULL DEFAULT '',created_at timestamptz NOT NULL DEFAULT now());
 INSERT INTO campus_schema_version(version) VALUES(5) ON CONFLICT DO NOTHING;
+-- v6: 空间共享落地（幂等）：学校组织（承载政策库）、空间组织邀请码、学生 WeKnora 租户
+ALTER TABLE campus_schools ADD COLUMN IF NOT EXISTS org_id text NOT NULL DEFAULT '';
+ALTER TABLE campus_schools ADD COLUMN IF NOT EXISTS org_invite_code text NOT NULL DEFAULT '';
+ALTER TABLE campus_users ADD COLUMN IF NOT EXISTS tenant_id text NOT NULL DEFAULT '';
+ALTER TABLE campus_spaces ADD COLUMN IF NOT EXISTS upstream_org_invite_code text NOT NULL DEFAULT '';
+INSERT INTO campus_schema_version(version) VALUES(6) ON CONFLICT DO NOTHING;

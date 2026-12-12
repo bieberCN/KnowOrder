@@ -84,15 +84,12 @@ func (s *Server) createCourse(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	a := actor(r)
-	academic := s.isAcademic(r.Context(), in.SchoolID, a.ID)
-	if !academic && !s.hasRole(r.Context(), in.SchoolID, a.ID, "teacher") {
+	// 定稿权限模型:仅教务新建课程并分配教师
+	if !s.isAcademic(r.Context(), in.SchoolID, a.ID) {
 		return deny()
 	}
 	if in.TeacherID == "" {
-		in.TeacherID = a.ID
-	}
-	if !academic && in.TeacherID != a.ID {
-		return deny()
+		return bad("请选择授课教师")
 	}
 	if !s.hasRole(r.Context(), in.SchoolID, in.TeacherID, "teacher") {
 		return bad("任课人需要先取得本校教师身份")

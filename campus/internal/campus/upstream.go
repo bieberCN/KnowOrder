@@ -92,6 +92,68 @@ func (e *Engine) JSON(ctx context.Context, method, path string, input any, outpu
 	return err
 }
 
+// JSONStatusAs behaves like JSONStatus but calls the upstream with an
+// explicit bearer token instead of the engine service token. It is used for
+// calls that must run with a specific user's identity (organization join).
+func (e *Engine) JSONStatusAs(ctx context.Context, method, path, token string, input any, output any) (int, error) {
+	var body []byte
+	var err error
+	if input != nil {
+		body, err = json.Marshal(input)
+		if err != nil {
+			return 0, err
+		}
+	}
+	r, err := e.request(ctx, method, path, bytes.NewReader(body), "application/json", token)
+	if err != nil {
+		return 0, err
+	}
+	defer r.Body.Close()
+	if r.StatusCode < 200 || r.StatusCode >= 300 {
+		io.Copy(io.Discard, io.LimitReader(r.Body, 1<<20))
+		return r.StatusCode, fmt.Errorf("knowledge engine returned status %d", r.StatusCode)
+	}
+	if output == nil {
+		io.Copy(io.Discard, io.LimitReader(r.Body, 1<<20))
+		return r.StatusCode, nil
+	}
+	return r.StatusCode, json.NewDecoder(io.LimitReader(r.Body, 4<<20)).Decode(output)
+}
+
+// Login authenticates as the given user and returns an access token plus the
+// active tenant id from the login response. It never touches the cached
+// service token.
+func (e *Engine) Login(ctx context.Context, email, password string) (token, tenantID string, err error) {
+	payload, _ := json.Marshal(map[string]string{"email": email, "password": password})
+	r, err := e.request(ctx, "POST", "/api/v1/auth/login", bytes.NewReader(payload), "application/json", "")
+	if err != nil {
+		return "", "", err
+	}
+	defer r.Body.Close()
+	if r.StatusCode != 200 {
+		return "", "", fmt.Errorf("login failed: status %d", r.StatusCode)
+	}
+	var v struct {
+		Success      bool   `json:"success"`
+		Token        string `json:"token"`
+		ActiveTenant struct {
+			ID uint64 `json:"id"`
+		} `json:"active_tenant"`
+		User struct {
+			TenantID uint64 `json:"tenant_id"`
+		} `json:"user"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&v); err != nil || !v.Success || v.Token == "" {
+		return "", "", errors.New("login response invalid")
+	}
+	if v.ActiveTenant.ID != 0 {
+		tenantID = fmt.Sprintf("%d", v.ActiveTenant.ID)
+	} else if v.User.TenantID != 0 {
+		tenantID = fmt.Sprintf("%d", v.User.TenantID)
+	}
+	return v.Token, tenantID, nil
+}
+
 // JSONStatus behaves like JSON but also returns the upstream HTTP status
 // code, so callers can distinguish business rejections (e.g. password policy,
 // identity conflict) from infrastructure failures.

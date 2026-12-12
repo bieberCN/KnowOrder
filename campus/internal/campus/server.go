@@ -17,6 +17,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -30,6 +31,8 @@ type Server struct {
 	BootstrapEmail string
 	BootstrapID    string
 	mux            *http.ServeMux
+	tokenMu        sync.Mutex
+	studentTokens  map[string]cachedStudentToken
 }
 type actorKey struct{}
 type apiError struct {
@@ -191,6 +194,7 @@ func (s *Server) Handler() http.Handler {
 	route("POST "+p+"/courses/{course}/gradebook/submit", s.submitGradebook)
 	route("POST "+p+"/courses/{course}/gradebook/review", s.reviewGradebook)
 	route("GET "+p+"/me/credits", s.myCredits)
+	route("GET "+p+"/me/schedules", s.meSchedules)
 	route("GET "+p+"/me/grades", s.myGrades)
 	route("POST "+p+"/thesis", s.createThesis)
 	route("GET "+p+"/thesis", s.listThesis)
@@ -198,6 +202,8 @@ func (s *Server) Handler() http.Handler {
 	route("POST "+p+"/spaces/ensure", s.ensureSpace)
 	route("GET "+p+"/spaces", s.listSpaces)
 	route("POST "+p+"/spaces/{space}/grant", s.grantSpace)
+	route("POST "+p+"/spaces/{space}/sync", s.syncSpace)
+	route("POST "+p+"/school-org/sync", s.syncSchoolOrg)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
@@ -209,6 +215,7 @@ func (s *Server) Handler() http.Handler {
 		m.ServeHTTP(w, r)
 	})
 }
+
 // public exposes a campus handler without authentication (invite onboarding).
 // Error mapping mirrors auth(): apiError becomes its status+message, anything
 // else is logged and answered as a generic 500.

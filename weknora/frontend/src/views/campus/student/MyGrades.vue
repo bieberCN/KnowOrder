@@ -146,8 +146,8 @@ onMounted(() => run(load))
           <tbody><tr v-for="(g, i) in grades" :key="i">
             <td>{{ g.course_name || g.name || '—' }}</td>
             <td>{{ g.term || g.semester || '—' }}</td>
-            <td>{{ g.kind || g.type || '—' }}</td>
-            <td><strong>{{ g.score ?? g.grade ?? '—' }}</strong></td>
+            <td>{{ g.kind || g.type || '课程总评' }}</td>
+            <td><strong>{{ g.score ?? g.grade ?? g.final_score ?? '—' }}</strong></td>
             <td>{{ g.credit ?? '—' }}</td>
           </tr></tbody>
         </table>
