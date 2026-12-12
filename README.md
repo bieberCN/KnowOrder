@@ -3,8 +3,12 @@
 > 基于开源知识库与 Agent 平台 [WeKnora](https://github.com/Tencent/WeKnora) 的校园学习 · 教学 · 教务协同平台。
 > **学习有迹,教学有序。**
 
-[![License](https://img.shields.io/badge/License-MIT%20(upstream)-blue)](#许可)
 [![Base](https://img.shields.io/badge/Base-WeKnora%20v0.9.1-182B42)](#技术栈)
+[![Vue](https://img.shields.io/badge/Vue-3-4FC08D)](#技术栈)
+[![Go](https://img.shields.io/badge/Go-1.26-00ADD8)](#技术栈)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-ParadeDB-4169E1)](#技术栈)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)](#技术栈)
+[![License](https://img.shields.io/badge/License-MIT-blue)](#许可)
 
 ---
 
