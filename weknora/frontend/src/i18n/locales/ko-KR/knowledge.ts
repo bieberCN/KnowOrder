@@ -1005,6 +1005,15 @@ export default {
   },
   knowledgeList: {
     create: '지식베이스 생성',
+    openKb: '지식베이스 열기',
+    quickCreate: {
+      placeholder: '지식베이스 이름을 입력하고 Enter를 누르세요',
+      submit: '생성',
+      advanced: '고급 설정',
+      nameRequired: '지식베이스 이름을 먼저 입력하세요',
+      success: '생성 완료. 카드를 클릭해 파일을 업로드하세요.',
+      failed: '생성 실패. 다시 시도해 주세요.',
+    },
     subtitle: '지식베이스를 관리하고 구성합니다. 문서형과 Q&A형 지식베이스를 지원합니다',
     sharedToOrgs: '{count} 스페이스에 공유됨',
     uninitializedBanner: '일부 지식베이스가 아직 초기화되지 않았습니다. 지식 문서를 추가하려면 먼저 설정에서 모델 정보를 구성해야 합니다',

@@ -1005,6 +1005,15 @@ export default {
   },
   knowledgeList: {
     create: '新建知识库',
+    openKb: '打开知识库',
+    quickCreate: {
+      placeholder: '输入知识库名称，回车即可创建',
+      submit: '创建',
+      advanced: '高级设置',
+      nameRequired: '请先输入知识库名称',
+      success: '创建成功，点击卡片进入上传文件',
+      failed: '创建失败，请重试'
+    },
     subtitle: '管理和组织您的知识库，支持文档型和问答型知识库',
     sharedToOrgs: '已共享给 {count} 个空间',
     uninitializedBanner: '部分知识库尚未初始化，需要先在设置中配置模型信息才能添加知识文档',

@@ -10,7 +10,7 @@ export interface DepartmentInviteCreated{id:string;token:string;join_path:string
 export interface TeacherInvite{id:string;department_id:string;department_name:string;max_uses:number;uses:number;expires_at:string;revoked:boolean;created_at:string}
 export interface TeacherInviteCreated{id:string;token:string;join_path:string;expires_at:string;department_id:string}
 export interface CampusCourse{id:string;school_id:string;class_id:string;class_name:string;name:string;code:string;term:string;teacher_id:string;teacher_name:string;active:boolean;enrollment_status:string;major:string;admission_year:number;program_version:string}
-export interface CampusLibrary{id:string;name:string;scope:'personal'|'course';owner_id:string;course_id:string;can_manage:boolean;created_at:string}
+export interface CampusLibrary{id:string;name:string;scope:'personal'|'course';owner_id:string;course_id:string;upstream_id?:string;can_manage:boolean;created_at:string}
 export interface CampusFile{id:string;library_id:string;name:string;size:number;published:boolean;created_at:string}
 export interface ImportError{row:number;student_no:string;name:string;message:string}
 export interface ImportResult{total:number;success:number;failed:number;errors:ImportError[];created_ids?:string[]}

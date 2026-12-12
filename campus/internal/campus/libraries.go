@@ -20,7 +20,7 @@ type Library struct {
 	Scope      string    `json:"scope"`
 	OwnerID    string    `json:"owner_id"`
 	CourseID   string    `json:"course_id"`
-	UpstreamID string    `json:"-"`
+	UpstreamID string    `json:"upstream_id"`
 	CanManage  bool      `json:"can_manage"`
 	CreatedAt  time.Time `json:"created_at"`
 }
@@ -97,6 +97,8 @@ func (s *Server) createLibrary(w http.ResponseWriter, r *http.Request) error {
 	}
 	var courseID any
 	school := ""
+	upstreamID := ""
+	var err error
 	if in.Scope == "course" {
 		c, err := s.getCourse(r.Context(), in.CourseID, a.ID)
 		if err != nil {
@@ -107,28 +109,60 @@ func (s *Server) createLibrary(w http.ResponseWriter, r *http.Request) error {
 		}
 		courseID = c.ID
 		school = c.SchoolID
+		// 幂等：课程资料库一课程一条，已有记录直接返回。
+		var existing Library
+		err = s.DB.QueryRow(r.Context(), `SELECT id,name,scope,owner_id,COALESCE(course_id,''),upstream_id,created_at FROM campus_libraries WHERE scope='course' AND course_id=$1 ORDER BY created_at ASC LIMIT 1`, c.ID).Scan(&existing.ID, &existing.Name, &existing.Scope, &existing.OwnerID, &existing.CourseID, &existing.UpstreamID, &existing.CreatedAt)
+		if err == nil {
+			existing.CanManage = true
+			success(w, existing)
+			return nil
+		}
+		if err != pgx.ErrNoRows {
+			return err
+		}
+		// 课程资料直接落在原生课程空间库上：与学生经 campus_spaces 原生共享
+		// 看到的是同一个 upstream 知识库，不再新建独立的 "campus-xxx" KB。
+		sp, err := s.ensureSpaceUpstream(r.Context(), "course", c.ID, c.SchoolID, c.Name, a)
+		if err != nil {
+			return err
+		}
+		upstreamID = sp.UpstreamID
 	} else if in.CourseID != "" {
 		return bad("个人库不能绑定课程")
 	}
-	var upstream struct {
-		Success bool `json:"success"`
-		Data    struct {
-			ID string `json:"id"`
-		} `json:"data"`
-	}
-	err := s.Engine.JSON(r.Context(), "POST", "/api/v1/knowledge-bases", map[string]any{"name": "campus-" + ID(), "description": "Managed campus library; access through campus authorization only.", "type": "document", "indexing_strategy": map[string]bool{"vector_enabled": false, "keyword_enabled": true, "wiki_enabled": false, "graph_enabled": false}}, &upstream)
-	if err != nil {
-		return err
-	}
-	if !upstream.Success || upstream.Data.ID == "" {
-		return errors.New("knowledge engine did not create a library")
+	if upstreamID == "" {
+		var upstream struct {
+			Success bool `json:"success"`
+			Data    struct {
+				ID string `json:"id"`
+			} `json:"data"`
+		}
+		err := s.Engine.JSON(r.Context(), "POST", "/api/v1/knowledge-bases", map[string]any{"name": "campus-" + ID(), "description": "Managed campus library; access through campus authorization only.", "type": "document", "indexing_strategy": map[string]bool{"vector_enabled": false, "keyword_enabled": true, "wiki_enabled": false, "graph_enabled": false}}, &upstream)
+		if err != nil {
+			return err
+		}
+		if !upstream.Success || upstream.Data.ID == "" {
+			return errors.New("knowledge engine did not create a library")
+		}
+		upstreamID = upstream.Data.ID
 	}
 	id := ID()
-	if _, err = s.DB.Exec(r.Context(), `INSERT INTO campus_libraries(id,name,scope,owner_id,course_id,upstream_id) VALUES($1,$2,$3,$4,$5,$6)`, id, strings.TrimSpace(in.Name), in.Scope, a.ID, courseID, upstream.Data.ID); err != nil {
-		s.Engine.JSON(r.Context(), "DELETE", "/api/v1/knowledge-bases/"+upstream.Data.ID, nil, nil)
+	if _, err = s.DB.Exec(r.Context(), `INSERT INTO campus_libraries(id,name,scope,owner_id,course_id,upstream_id) VALUES($1,$2,$3,$4,$5,$6)`, id, strings.TrimSpace(in.Name), in.Scope, a.ID, courseID, upstreamID); err != nil {
+		// 课程库的上游是空间库（学生共享同一 KB），插入失败不能删除它；
+		// 并发下唯一索引冲突说明另一请求已建好：重查并返回。
+		if in.Scope == "course" {
+			var again Library
+			if e2 := s.DB.QueryRow(r.Context(), `SELECT id,name,scope,owner_id,COALESCE(course_id,''),upstream_id,created_at FROM campus_libraries WHERE scope='course' AND course_id=$1 ORDER BY created_at ASC LIMIT 1`, courseID).Scan(&again.ID, &again.Name, &again.Scope, &again.OwnerID, &again.CourseID, &again.UpstreamID, &again.CreatedAt); e2 == nil {
+				again.CanManage = true
+				success(w, again)
+				return nil
+			}
+			return err
+		}
+		s.Engine.JSON(r.Context(), "DELETE", "/api/v1/knowledge-bases/"+upstreamID, nil, nil)
 		return err
 	}
-	if err = s.auditEvent(r.Context(), a, "library.create", id, map[string]string{"school_id": school, "scope": in.Scope}); err != nil {
+	if err = s.auditEvent(r.Context(), a, "library.create", id, map[string]any{"school_id": school, "scope": in.Scope, "course_id": courseID, "upstream_id": upstreamID}); err != nil {
 		return err
 	}
 	l, err := s.getLibrary(r.Context(), id)

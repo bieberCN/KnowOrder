@@ -1,6 +1,6 @@
 services:
   campus:
-    image: knoworder-campus:sched-v7
+    image: knoworder-campus:kb-converge
     container_name: KnowOrder-campus
     restart: unless-stopped
     env_file:

@@ -67,7 +67,7 @@ async function upload(e: Event) {
   await run(async () => {
     await teacherAPI.upload(library.value!.id, file)
     await openLibrary(library.value!)
-    notice.value = '文件已上传为草稿，发布后学生可见'
+    notice.value = '文件已上传至课程空间库，学生共享已实时同步'
   })
   input.value = ''
 }
@@ -76,7 +76,7 @@ async function togglePublish(f: CampusFile) {
   await run(async () => {
     await teacherAPI.publishFile(f.id, !f.published)
     await openLibrary(library.value!)
-    notice.value = f.published ? '已撤回发布，学生不可见' : '已发布，学生可以查看与下载'
+    notice.value = f.published ? '已撤回发布，校园端资料列表学生不可见（共享知识库仍实时同步）' : '已发布，校园端资料列表学生可见'
   })
 }
 
@@ -129,7 +129,7 @@ onMounted(() => run(loadCourses))
           </select>
         </label>
       </div>
-      <p class="muted">单文件最大 50 MB。上传后为草稿，仅自己可见；发布后全班学生可见。</p>
+      <p class="muted">单文件最大 50 MB。上传后直接进入课程空间库，学生共享实时同步；「发布」控制校园端资料列表的可见性。</p>
 
       <div v-if="!courseId" class="campus-empty">
         <span class="empty-mark">▤</span>

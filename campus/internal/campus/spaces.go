@@ -70,6 +70,52 @@ func (s *Server) createWeKnoraSpace(ctx context.Context, name string) (string, e
 	return upstream.Data.ID, nil
 }
 
+// ensureSpaceUpstream returns the space mapping for kind+ref_id, creating the
+// upstream knowledge base and the campus_spaces row on first use, and
+// re-running the native sharing pipeline best-effort on every call.
+// Authorization is the caller's responsibility (ensureSpace 校验教务管理员,
+// createLibrary 校验授课教师), so the course-material library can land on the
+// exact same upstream KB that students already see through native shares.
+func (s *Server) ensureSpaceUpstream(ctx context.Context, kind, refID, school, name string, a Actor) (Space, error) {
+	var existing Space
+	err := s.DB.QueryRow(ctx, `SELECT id,kind,ref_id,school_id,name,upstream_id,created_at FROM campus_spaces WHERE kind=$1 AND ref_id=$2`, kind, refID).Scan(&existing.ID, &existing.Kind, &existing.RefID, &existing.SchoolID, &existing.Name, &existing.UpstreamID, &existing.CreatedAt)
+	if err == nil {
+		// 原生共享落地（尽力而为，不阻断响应）：确保空间组织 + 共享空间库
+		if e := s.syncSpaceUpstream(ctx, existing.ID); e != nil {
+			log.Printf("ensureSpaceUpstream native sync for %s failed (best-effort): %v", existing.ID, e)
+		}
+		return existing, nil
+	}
+	if err != pgx.ErrNoRows {
+		return Space{}, err
+	}
+	upstreamID, err := s.createWeKnoraSpace(ctx, name)
+	if err != nil {
+		return Space{}, err
+	}
+	id := ID()
+	_, err = s.DB.Exec(ctx, `INSERT INTO campus_spaces(id,kind,ref_id,school_id,name,upstream_id,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, kind, refID, school, name, upstreamID, a.ID)
+	if err != nil {
+		s.Engine.JSON(ctx, "DELETE", "/api/v1/knowledge-bases/"+upstreamID, nil, nil)
+		// 并发下另一请求可能已建好同一映射：重查并返回
+		var again Space
+		if e2 := s.DB.QueryRow(ctx, `SELECT id,kind,ref_id,school_id,name,upstream_id,created_at FROM campus_spaces WHERE kind=$1 AND ref_id=$2`, kind, refID).Scan(&again.ID, &again.Kind, &again.RefID, &again.SchoolID, &again.Name, &again.UpstreamID, &again.CreatedAt); e2 == nil {
+			if e := s.syncSpaceUpstream(ctx, again.ID); e != nil {
+				log.Printf("ensureSpaceUpstream native sync for %s failed (best-effort): %v", again.ID, e)
+			}
+			return again, nil
+		}
+		return Space{}, err
+	}
+	if err = s.auditEvent(ctx, a, "space.ensure", id, map[string]any{"school_id": school, "kind": kind, "ref_id": refID, "upstream_id": upstreamID}); err != nil {
+		return Space{}, err
+	}
+	if e := s.syncSpaceUpstream(ctx, id); e != nil {
+		log.Printf("ensureSpaceUpstream native sync for %s failed (best-effort): %v", id, e)
+	}
+	return s.getSpace(ctx, id)
+}
+
 // ensureSpace creates (idempotently) the knowledge base mapping for one
 // campus entity; academic admins only.
 func (s *Server) ensureSpace(w http.ResponseWriter, r *http.Request) error {
@@ -91,45 +137,7 @@ func (s *Server) ensureSpace(w http.ResponseWriter, r *http.Request) error {
 	if !s.isAcademic(r.Context(), school, a.ID) {
 		return deny()
 	}
-	var existing Space
-	err = s.DB.QueryRow(r.Context(), `SELECT id,kind,ref_id,school_id,name,upstream_id,created_at FROM campus_spaces WHERE kind=$1 AND ref_id=$2`, in.Kind, in.RefID).Scan(&existing.ID, &existing.Kind, &existing.RefID, &existing.SchoolID, &existing.Name, &existing.UpstreamID, &existing.CreatedAt)
-	if err == nil {
-		// 原生共享落地（尽力而为，不阻断 ensure 响应）：确保空间组织 + 共享空间库
-		if e := s.syncSpaceUpstream(r.Context(), existing.ID); e != nil {
-			log.Printf("ensureSpace native sync for %s failed (best-effort): %v", existing.ID, e)
-		}
-		success(w, existing)
-		return nil
-	}
-	if err != pgx.ErrNoRows {
-		return err
-	}
-	upstreamID, err := s.createWeKnoraSpace(r.Context(), name)
-	if err != nil {
-		return err
-	}
-	id := ID()
-	_, err = s.DB.Exec(r.Context(), `INSERT INTO campus_spaces(id,kind,ref_id,school_id,name,upstream_id,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, in.Kind, in.RefID, school, name, upstreamID, a.ID)
-	if err != nil {
-		s.Engine.JSON(r.Context(), "DELETE", "/api/v1/knowledge-bases/"+upstreamID, nil, nil)
-		// 并发下另一请求可能已建好同一映射：重查并返回
-		var again Space
-		if e2 := s.DB.QueryRow(r.Context(), `SELECT id,kind,ref_id,school_id,name,upstream_id,created_at FROM campus_spaces WHERE kind=$1 AND ref_id=$2`, in.Kind, in.RefID).Scan(&again.ID, &again.Kind, &again.RefID, &again.SchoolID, &again.Name, &again.UpstreamID, &again.CreatedAt); e2 == nil {
-			if e := s.syncSpaceUpstream(r.Context(), again.ID); e != nil {
-				log.Printf("ensureSpace native sync for %s failed (best-effort): %v", again.ID, e)
-			}
-			success(w, again)
-			return nil
-		}
-		return err
-	}
-	if err = s.auditEvent(r.Context(), a, "space.ensure", id, map[string]any{"school_id": school, "kind": in.Kind, "ref_id": in.RefID, "upstream_id": upstreamID}); err != nil {
-		return err
-	}
-	if e := s.syncSpaceUpstream(r.Context(), id); e != nil {
-		log.Printf("ensureSpace native sync for %s failed (best-effort): %v", id, e)
-	}
-	v, err := s.getSpace(r.Context(), id)
+	v, err := s.ensureSpaceUpstream(r.Context(), in.Kind, in.RefID, school, name, a)
 	if err != nil {
 		return err
 	}

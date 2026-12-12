@@ -64,3 +64,6 @@ ALTER TABLE campus_schools ADD COLUMN IF NOT EXISTS org_invite_code text NOT NUL
 ALTER TABLE campus_users ADD COLUMN IF NOT EXISTS tenant_id text NOT NULL DEFAULT '';
 ALTER TABLE campus_spaces ADD COLUMN IF NOT EXISTS upstream_org_invite_code text NOT NULL DEFAULT '';
 INSERT INTO campus_schema_version(version) VALUES(6) ON CONFLICT DO NOTHING;
+-- v7: 课程资料与课程空间库合并：课程资料库每课程唯一（幂等 createLibrary 的并发保护）
+CREATE UNIQUE INDEX IF NOT EXISTS campus_libraries_course_uniq ON campus_libraries(course_id) WHERE scope='course';
+INSERT INTO campus_schema_version(version) VALUES(7) ON CONFLICT DO NOTHING;

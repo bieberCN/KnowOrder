@@ -712,6 +712,15 @@ export default {
   },
   knowledgeList: {
     create: 'Create Knowledge Base',
+    openKb: 'Open',
+    quickCreate: {
+      placeholder: 'Name your knowledge base and press Enter',
+      submit: 'Create',
+      advanced: 'Advanced settings',
+      nameRequired: 'Please enter a knowledge base name first',
+      success: 'Created. Click the card to upload files.',
+      failed: 'Creation failed, please retry'
+    },
     subtitle: 'Manage and organize your knowledge bases, supporting document-based and FAQ-based knowledge bases',
     sharedToOrgs: 'Shared to {count} space(s)',
     uninitializedBanner: 'Some knowledge bases are not initialized. Configure model information in settings before adding documents.',

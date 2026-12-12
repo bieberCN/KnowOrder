@@ -1005,6 +1005,15 @@ export default {
   },
   knowledgeList: {
     create: '新建知識庫',
+    openKb: '開啟知識庫',
+    quickCreate: {
+      placeholder: '輸入知識庫名稱，按 Enter 即可建立',
+      submit: '建立',
+      advanced: '進階設定',
+      nameRequired: '請先輸入知識庫名稱',
+      success: '建立成功，點擊卡片進入上傳檔案',
+      failed: '建立失敗，請重試'
+    },
     subtitle: '管理和組織您的知識庫，支援文件型和問答型知識庫',
     sharedToOrgs: '已共享給 {count} 個空間',
     uninitializedBanner: '部分知識庫尚未初始化，需要先在設定中設定模型資訊才能新增知識文件',

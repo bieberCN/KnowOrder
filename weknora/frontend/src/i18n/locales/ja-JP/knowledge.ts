@@ -712,6 +712,15 @@ export default {
   },
   knowledgeList: {
     create: 'ナレッジベースを作成',
+    openKb: 'ナレッジベースを開く',
+    quickCreate: {
+      placeholder: 'ナレッジベース名を入力してEnter',
+      submit: '作成',
+      advanced: '詳細設定',
+      nameRequired: 'ナレッジベース名を先に入力してください',
+      success: '作成しました。カードをクリックしてファイルをアップロードしてください。',
+      failed: '作成に失敗しました。もう一度お試しください。',
+    },
     subtitle: 'ナレッジベースを管理・整理します。ドキュメント型とFAQ型のナレッジベースに対応しています',
     sharedToOrgs: '{count}件の共有スペースに共有中',
     uninitializedBanner: '一部のナレッジベースが初期化されていません。ドキュメントを追加する前に、設定でモデル情報を設定してください。',

@@ -23,6 +23,19 @@
           <p class="header-subtitle" style="--wails-draggable: drag">整理个人知识与课程材料，保留解析、检索、标签和来源引用。</p>
         </div>
       </div>
+      <!-- 极简快速创建：一行输入即建库（内置模型写死，创建后可直接进入上传）；
+           高级弹窗保留为「高级设置」文字链接入口。 -->
+      <div v-if="authStore.hasRole('contributor')" class="quick-create-bar" style="--wails-draggable: no-drag">
+        <t-input v-model="quickName" :placeholder="$t('knowledgeList.quickCreate.placeholder')" maxlength="100"
+          clearable class="quick-create-input" :disabled="quickCreating" @keyup.enter="handleQuickCreate" />
+        <t-button theme="primary" :loading="quickCreating" data-guide="kb-list-create" @click="handleQuickCreate">
+          <template #icon><t-icon name="folder-add" size="16px" /></template>
+          {{ $t('knowledgeList.quickCreate.submit') }}
+        </t-button>
+        <t-button variant="text" theme="primary" :disabled="quickCreating" @click="handleCreateKnowledgeBase">
+          {{ $t('knowledgeList.quickCreate.advanced') }}
+        </t-button>
+      </div>
       <ResourceListToolbar v-if="!authStore.isLiteMode" v-model="spaceSelection" v-model:query="keyword" :count-all="allKnowledgeBases"
       :count-mine="kbs.length" :count-by-org="effectiveSharedCountByOrg" :count-favorites="kbFavoritesCount"
       :count-recents="kbRecentsCount" />
@@ -256,8 +269,9 @@
                     </t-tooltip>
                   </div>
                 </div>
-                <div v-if="!authStore.isLiteMode && showKbOriginBadge(kb)" class="bottom-right">
-                  <ResourceOriginBadge :variant="kbOriginVariant(kb)" :creator-name="kb.creator_name" />
+                <div class="bottom-right">
+                  <button type="button" class="kb-open-btn" @click.stop="handleCardClick(kb)">{{ $t('knowledgeList.openKb') }}</button>
+                  <ResourceOriginBadge v-if="!authStore.isLiteMode && showKbOriginBadge(kb)" :variant="kbOriginVariant(kb)" :creator-name="kb.creator_name" />
                 </div>
               </div>
             </div>
@@ -330,6 +344,7 @@
                   </div>
                 </div>
                 <div class="bottom-right">
+                  <button type="button" class="kb-open-btn" @click.stop="handleSharedKbClickFromAll(kb)">{{ $t('knowledgeList.openKb') }}</button>
                   <t-tooltip :content="kb.org_name" placement="top">
                     <div class="org-source">
                       <t-icon name="usergroup" class="org-source-icon" size="14px" aria-hidden="true" />
@@ -489,8 +504,9 @@
                     </t-tooltip>
                   </div>
                 </div>
-                <div v-if="!authStore.isLiteMode && showKbOriginBadge(kb)" class="bottom-right">
-                  <ResourceOriginBadge :variant="kbOriginVariant(kb)" :creator-name="kb.creator_name" />
+                <div class="bottom-right">
+                  <button type="button" class="kb-open-btn" @click.stop="handleCardClick(kb)">{{ $t('knowledgeList.openKb') }}</button>
+                  <ResourceOriginBadge v-if="!authStore.isLiteMode && showKbOriginBadge(kb)" :variant="kbOriginVariant(kb)" :creator-name="kb.creator_name" />
                 </div>
               </div>
             </div>
@@ -590,6 +606,9 @@
                       <KbWikiBadge />
                     </div>
                   </div>
+                </div>
+                <div class="bottom-right">
+                  <button type="button" class="kb-open-btn" @click.stop="handleSharedKbClick(shared)">{{ $t('knowledgeList.openKb') }}</button>
                 </div>
               </div>
             </div>
@@ -720,7 +739,7 @@ import { MessagePlugin, Icon as TIcon } from 'tdesign-vue-next'
 import EmptyState from '@/components/EmptyState.vue'
 import ResourceIcon from '@/components/icons/ResourceIcon.vue'
 import { useConfirmDelete } from '@/components/settings/useConfirmDelete'
-import { deleteKnowledgeBase, duplicateKnowledgeBase, togglePinKnowledgeBase } from '@/api/knowledge-base'
+import { createKnowledgeBase, deleteKnowledgeBase, duplicateKnowledgeBase, togglePinKnowledgeBase } from '@/api/knowledge-base'
 import { useChatResourcesStore } from '@/stores/chatResources'
 import { formatStringDate } from '@/utils/index'
 import { useUIStore } from '@/stores/ui'
@@ -1525,6 +1544,36 @@ const handleCreateKnowledgeBase = () => {
   uiStore.openCreateKB('document', initialSection)
 }
 
+// 极简快速创建：一行输入即建库。模型固定使用内置知序 Embedding / Chat，
+// 索引策略固定为向量 + 关键词，创建后立即可上传文档，无需再"初始化"。
+const quickName = ref('')
+const quickCreating = ref(false)
+const handleQuickCreate = async () => {
+  const name = quickName.value.trim()
+  if (!name) {
+    MessagePlugin.warning(t('knowledgeList.quickCreate.nameRequired'))
+    return
+  }
+  quickCreating.value = true
+  try {
+    await createKnowledgeBase({
+      name,
+      type: 'document',
+      indexing_strategy: { vector_enabled: true, keyword_enabled: true, wiki_enabled: false, graph_enabled: false },
+      embedding_model_id: 'builtin-knoworder-embedding',
+      summary_model_id: 'builtin-knoworder-chat',
+    })
+    quickName.value = ''
+    MessagePlugin.success(t('knowledgeList.quickCreate.success'))
+    markContextualGuideDone('kbList')
+    await fetchList(true)
+  } catch (e: any) {
+    MessagePlugin.error(e?.message || t('knowledgeList.quickCreate.failed'))
+  } finally {
+    quickCreating.value = false
+  }
+}
+
 // 知识库编辑器成功回调（创建或编辑成功）
 const handleKBEditorSuccess = (kbId: string) => {
   console.log('[KnowledgeBaseList] knowledge operation success:', kbId)
@@ -1876,6 +1925,45 @@ watch(keyword, () => { collapsedKbSections.value = new Set() })
   .card-time {
     font-size: var(--app-text-sm);
     color: var(--td-text-color-placeholder);
+  }
+}
+
+/* 卡片上的明确「打开知识库」入口 */
+.kb-open-btn {
+  border: 1px solid var(--td-component-border);
+  background: var(--td-bg-color-container);
+  color: var(--td-brand-color);
+  border-radius: 6px;
+  padding: 3px 12px;
+  font-size: var(--app-text-sm);
+  font-family: var(--app-font-family);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--app-motion-fast);
+
+  &:hover {
+    border-color: var(--td-brand-color);
+    background: var(--td-brand-color-light);
+  }
+}
+
+/* 极简快速创建条 */
+.quick-create-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--td-component-border);
+  border-radius: 12px;
+  background: var(--td-bg-color-container);
+
+  .quick-create-input { width: 340px; }
+
+  @media (max-width: 720px) {
+    flex-wrap: wrap;
+
+    .quick-create-input { width: 100%; }
   }
 }
 
