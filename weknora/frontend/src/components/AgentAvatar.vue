@@ -27,7 +27,7 @@ const props = withDefaults(defineProps<{
 
 // 预定义的渐变色方案 - 现代、柔和、专业
 const gradients = [
-  { from: '#667eea', to: '#764ba2' },  // 紫蓝渐变
+  { from: '#AC272A', to: '#8D2023' },  // 湘红
   { from: '#4facfe', to: '#00f2fe' },  // 蓝青渐变
   { from: '#43e97b', to: '#38f9d7' },  // 绿青渐变
   { from: '#11998e', to: '#38ef7d' },  // 深绿渐变

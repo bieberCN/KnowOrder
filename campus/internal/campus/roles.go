@@ -115,6 +115,9 @@ type Class struct {
 	Major          string `json:"major"`
 	AdmissionYear  int    `json:"admission_year"`
 	ProgramVersion string `json:"program_version"`
+	DepartmentID   string `json:"department_id"`
+	MajorID        string `json:"major_id"`
+	StudentCount   int    `json:"student_count"`
 }
 
 func (s *Server) listClasses(w http.ResponseWriter, r *http.Request) error {
@@ -123,7 +126,7 @@ func (s *Server) listClasses(w http.ResponseWriter, r *http.Request) error {
 	if !s.isAcademic(r.Context(), school, a.ID) && !s.hasRole(r.Context(), school, a.ID, "teacher") {
 		return deny()
 	}
-	rows, err := s.DB.Query(r.Context(), `SELECT id,school_id,name,major,admission_year,program_version FROM campus_classes WHERE school_id=$1 ORDER BY admission_year DESC,name`, school)
+	rows, err := s.DB.Query(r.Context(), `SELECT c.id,c.school_id,c.name,c.major,c.admission_year,c.program_version,COALESCE(c.department_id,''),COALESCE(c.major_id,''),(SELECT count(*) FROM campus_profiles p WHERE p.class_id=c.id) FROM campus_classes c WHERE c.school_id=$1 ORDER BY c.admission_year DESC,c.name`, school)
 	if err != nil {
 		return err
 	}
@@ -131,7 +134,7 @@ func (s *Server) listClasses(w http.ResponseWriter, r *http.Request) error {
 	out := []Class{}
 	for rows.Next() {
 		var v Class
-		if err = rows.Scan(&v.ID, &v.SchoolID, &v.Name, &v.Major, &v.AdmissionYear, &v.ProgramVersion); err != nil {
+		if err = rows.Scan(&v.ID, &v.SchoolID, &v.Name, &v.Major, &v.AdmissionYear, &v.ProgramVersion, &v.DepartmentID, &v.MajorID, &v.StudentCount); err != nil {
 			return err
 		}
 		out = append(out, v)

@@ -1,0 +1,31 @@
+/* KnowOrder 夜蓝侧栏皮肤 — 设计系统 4.1
+   亮/暗两种模式下恒定:夜蓝壳 + 湘红动作,内容区主题切换不影响侧栏 */
+.aside_box {
+  --td-bg-color-sidebar: #182B42;
+  --td-text-color-primary: #c0cddd;
+  --td-text-color-secondary: #91a4b9;
+  --td-bg-color-container-hover: #233D59;
+  --td-bg-color-container-active: #31475F;
+  --td-bg-color-secondarycontainer: #233D59;
+}
+
+/* 侧栏选中项:夜蓝选中底 + 湘红点缀竖条(朱批在蓝本上) */
+.aside_box .menu_item_active,
+.aside_box .menu_item_c_active {
+  background: #31475F !important;
+  box-shadow: inset 3px 0 #E0A3A2;
+}
+
+/* 侧栏内次要文字(会话分组标签、提示) */
+.aside_box .timeline_header-label,
+.aside_box .cmdk-tip-label,
+.aside_box .session-list-row__meta {
+  color: #91A4B9;
+}
+
+/* 用户区文字 */
+.aside_box .user-name,
+.aside_box .user-email,
+.aside_box .user-tenant-name {
+  color: #d9e3ef;
+}

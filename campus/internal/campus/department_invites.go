@@ -210,3 +210,28 @@ func (s *Server) joinDepartment(w http.ResponseWriter, r *http.Request, a Actor,
 	success(w, map[string]string{"school_id": d.SchoolID, "department_id": d.ID, "class_id": in.ClassID, "status": "active"})
 	return nil
 }
+
+// revokeDepartmentInvite revokes a department invitation; academic admins of
+// the department's school only.
+func (s *Server) revokeDepartmentInvite(w http.ResponseWriter, r *http.Request) error {
+	a := actor(r)
+	d, err := s.getDepartment(r.Context(), r.PathValue("department"))
+	if err != nil {
+		return err
+	}
+	if !s.isAcademic(r.Context(), d.SchoolID, a.ID) {
+		return deny()
+	}
+	result, err := s.DB.Exec(r.Context(), `UPDATE campus_invites SET revoked=true WHERE id=$1 AND type='department' AND department_id=$2`, r.PathValue("invite"), d.ID)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() == 0 {
+		return notFound()
+	}
+	if err = s.auditEvent(r.Context(), a, "invite.revoke", r.PathValue("invite"), map[string]string{"school_id": d.SchoolID, "department_id": d.ID}); err != nil {
+		return err
+	}
+	success(w, map[string]bool{"revoked": true})
+	return nil
+}

@@ -53,7 +53,7 @@ const gradients = [
   { from: '#02aab0', to: '#00cdac' },  // 青绿
   { from: '#36d1dc', to: '#5b86e5' }, // 青蓝
   { from: '#4facfe', to: '#00f2fe' },  // 蓝青
-  { from: '#667eea', to: '#764ba2' },  // 紫蓝
+  { from: '#AC272A', to: '#8D2023' },  // 湘红
   { from: '#4776e6', to: '#8e54e9' },  // 蓝紫
   { from: '#56ab2f', to: '#a8e063' },  // 草绿
   { from: '#00b09b', to: '#96c93d' },  // 青绿

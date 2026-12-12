@@ -151,3 +151,160 @@ func (s *Server) createMajor(w http.ResponseWriter, r *http.Request) error {
 	success(w, m)
 	return nil
 }
+
+// updateDepartment renames a department or changes its code; academic only.
+func (s *Server) updateDepartment(w http.ResponseWriter, r *http.Request) error {
+	a := actor(r)
+	d, err := s.getDepartment(r.Context(), r.PathValue("department"))
+	if err != nil {
+		return err
+	}
+	if !s.isAcademic(r.Context(), d.SchoolID, a.ID) {
+		return deny()
+	}
+	var in struct {
+		Name string `json:"name"`
+		Code string `json:"code"`
+	}
+	if err = readJSON(r, &in); err != nil {
+		return err
+	}
+	if in.Name == "" && in.Code == "" {
+		return bad("请填写要修改的院系名称或编码")
+	}
+	if in.Name != "" && !required(in.Name, 100) {
+		return bad("院系名称无效")
+	}
+	if in.Code != "" && !required(in.Code, 32) {
+		return bad("院系编码无效")
+	}
+	name, code := d.Name, d.Code
+	if in.Name != "" {
+		name = strings.TrimSpace(in.Name)
+	}
+	if in.Code != "" {
+		code = strings.TrimSpace(in.Code)
+	}
+	if _, err = s.DB.Exec(r.Context(), `UPDATE campus_departments SET name=$1,code=$2 WHERE id=$3`, name, code, d.ID); err != nil {
+		return conflict("院系名称或编码已存在")
+	}
+	if err = s.auditEvent(r.Context(), a, "department.update", d.ID, map[string]string{"school_id": d.SchoolID, "name": name, "code": code}); err != nil {
+		return err
+	}
+	v, err := s.getDepartment(r.Context(), d.ID)
+	if err != nil {
+		return err
+	}
+	success(w, v)
+	return nil
+}
+
+// deleteDepartment removes a department only when it has no majors or
+// classes; academic only.
+func (s *Server) deleteDepartment(w http.ResponseWriter, r *http.Request) error {
+	a := actor(r)
+	d, err := s.getDepartment(r.Context(), r.PathValue("department"))
+	if err != nil {
+		return err
+	}
+	if !s.isAcademic(r.Context(), d.SchoolID, a.ID) {
+		return deny()
+	}
+	var majors, classes int
+	if err = s.DB.QueryRow(r.Context(), `SELECT (SELECT count(*) FROM campus_majors WHERE department_id=$1),(SELECT count(*) FROM campus_classes WHERE department_id=$1)`, d.ID).Scan(&majors, &classes); err != nil {
+		return err
+	}
+	if majors > 0 || classes > 0 {
+		return conflict("请先移除该院系下的专业与班级，再删除院系")
+	}
+	result, err := s.DB.Exec(r.Context(), `DELETE FROM campus_departments WHERE id=$1`, d.ID)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() == 0 {
+		return notFound()
+	}
+	if err = s.auditEvent(r.Context(), a, "department.delete", d.ID, map[string]string{"school_id": d.SchoolID, "name": d.Name}); err != nil {
+		return err
+	}
+	success(w, map[string]bool{"deleted": true})
+	return nil
+}
+
+// updateMajor renames a major or changes its code; academic only.
+func (s *Server) updateMajor(w http.ResponseWriter, r *http.Request) error {
+	a := actor(r)
+	var m Major
+	err := s.DB.QueryRow(r.Context(), `SELECT id,school_id,department_id,name,code FROM campus_majors WHERE id=$1`, r.PathValue("major")).Scan(&m.ID, &m.SchoolID, &m.DepartmentID, &m.Name, &m.Code)
+	if err == pgx.ErrNoRows {
+		return notFound()
+	}
+	if err != nil {
+		return err
+	}
+	if !s.isAcademic(r.Context(), m.SchoolID, a.ID) {
+		return deny()
+	}
+	var in struct {
+		Name string `json:"name"`
+		Code string `json:"code"`
+	}
+	if err = readJSON(r, &in); err != nil {
+		return err
+	}
+	if in.Name == "" && in.Code == "" {
+		return bad("请填写要修改的专业名称或编码")
+	}
+	if in.Name != "" && !required(in.Name, 100) {
+		return bad("专业名称无效")
+	}
+	if in.Code != "" && !required(in.Code, 32) {
+		return bad("专业编码无效")
+	}
+	name, code := m.Name, m.Code
+	if in.Name != "" {
+		name = strings.TrimSpace(in.Name)
+	}
+	if in.Code != "" {
+		code = strings.TrimSpace(in.Code)
+	}
+	if _, err = s.DB.Exec(r.Context(), `UPDATE campus_majors SET name=$1,code=$2 WHERE id=$3`, name, code, m.ID); err != nil {
+		return conflict("专业名称或编码已存在")
+	}
+	if err = s.auditEvent(r.Context(), a, "major.update", m.ID, map[string]string{"school_id": m.SchoolID, "department_id": m.DepartmentID, "name": name, "code": code}); err != nil {
+		return err
+	}
+	success(w, Major{ID: m.ID, SchoolID: m.SchoolID, DepartmentID: m.DepartmentID, Name: name, Code: code})
+	return nil
+}
+
+// deleteMajor removes a major only when no class references it; academic only.
+func (s *Server) deleteMajor(w http.ResponseWriter, r *http.Request) error {
+	a := actor(r)
+	var m Major
+	err := s.DB.QueryRow(r.Context(), `SELECT id,school_id,department_id,name,code FROM campus_majors WHERE id=$1`, r.PathValue("major")).Scan(&m.ID, &m.SchoolID, &m.DepartmentID, &m.Name, &m.Code)
+	if err == pgx.ErrNoRows {
+		return notFound()
+	}
+	if err != nil {
+		return err
+	}
+	if !s.isAcademic(r.Context(), m.SchoolID, a.ID) {
+		return deny()
+	}
+	var classes int
+	if err = s.DB.QueryRow(r.Context(), `SELECT count(*) FROM campus_classes WHERE major_id=$1`, m.ID).Scan(&classes); err != nil {
+		return err
+	}
+	if classes > 0 {
+		return conflict("请先移除该专业下的班级，再删除专业")
+	}
+	if _, err = s.DB.Exec(r.Context(), `DELETE FROM campus_majors WHERE id=$1`, m.ID); err != nil {
+		return err
+	}
+	if err = s.auditEvent(r.Context(), a, "major.delete", m.ID, map[string]string{"school_id": m.SchoolID, "name": m.Name}); err != nil {
+		return err
+	}
+	success(w, map[string]bool{"deleted": true})
+	return nil
+}

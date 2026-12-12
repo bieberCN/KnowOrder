@@ -1,6 +1,6 @@
 services:
   campus:
-    image: knoworder-campus:p1-20261213
+    image: knoworder-campus:p2p4-20261213
     container_name: KnowOrder-campus
     restart: unless-stopped
     env_file:

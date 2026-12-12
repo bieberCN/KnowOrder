@@ -1,5 +1,5 @@
 <template>
-  <Teleport defer :to="props.contained ? '#teaching-references-host' : 'body'" :disabled="!props.contained && !useOverlay">
+  <Teleport defer :to="'body'" :disabled="!props.contained && !useOverlay">
     <Transition name="references-panel" @after-enter="handlePanelAfterEnter">
       <aside
         v-if="visible"

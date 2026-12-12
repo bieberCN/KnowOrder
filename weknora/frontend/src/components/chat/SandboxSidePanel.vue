@@ -1,5 +1,5 @@
 <template>
- <Teleport defer :to="props.contained ? '#teaching-sandbox-host' : 'body'" :disabled="!props.contained">
+ <Teleport defer :to="'body'" :disabled="!props.contained">
   <Transition name="sandbox-panel" :duration="{ enter: 240, leave: 300 }">
     <div v-if="panel?.visible.value" class="chat-sandbox-panel-clip">
       <aside
