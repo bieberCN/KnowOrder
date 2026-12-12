@@ -3,10 +3,16 @@
 services:
   frontend:
     container_name: KnowOrder-frontend
+    volumes:
+      - /home/ec2-user/imaagent/KnowOrder/.runtime/frontend-current:/usr/share/nginx/html:rw
+      - /home/ec2-user/imaagent/KnowOrder/.runtime/nginx-campus.template:/etc/nginx/templates/default.conf.template:ro
     ports: !override
-      - "127.0.0.1:${FRONTEND_PORT:-18080}:80"
+      - "${FRONTEND_BIND:-127.0.0.1}:${FRONTEND_PORT:-18080}:80"
   app:
     container_name: KnowOrder-app
+    volumes:
+      - /home/ec2-user/imaagent/KnowOrder/.runtime/builtin_agents.knoworder.yaml:/app/config/builtin_agents.yaml:ro
+      - /home/ec2-user/imaagent/KnowOrder/.runtime/builtin_models.knoworder.yaml:/app/config/builtin_models.yaml:ro
     ports: !reset []
   postgres:
     container_name: KnowOrder-postgres

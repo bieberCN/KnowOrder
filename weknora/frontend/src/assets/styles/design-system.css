@@ -1,0 +1,399 @@
+/* ==================== taste-skill 设计系统 ==================== */
+/* 核心原则：
+ * 1. 卡片几乎不可见 - one step off the page
+ * 2. 细边框 (1px, 8% opacity)、慷慨内边距 (40px+)
+ * 3. 内边缘高光 - taste-skill 的标志性特征
+ * 4. 专业的细节 - 微妙阴影、优雅过渡
+ */
+
+/* ==================== 颜色系统 ==================== */
+:root {
+  /* 主色调 */
+  --c-page: #fafaf9;
+  --c-card: #ffffff;
+  --c-border: rgba(0, 0, 0, 0.08);
+  --c-border-hover: rgba(0, 0, 0, 0.12);
+  --c-border-active: rgba(0, 0, 0, 0.2);
+
+  /* 文字颜色 */
+  --c-text: rgba(0, 0, 0, 0.88);
+  --c-text-muted: rgba(0, 0, 0, 0.5);
+  --c-text-light: rgba(0, 0, 0, 0.3);
+
+  /* 品牌色 */
+  --c-brand: #667eea;
+  --c-brand-light: #7c8ff0;
+  --c-brand-dark: #5568d3;
+
+  /* 功能色 */
+  --c-success: #52c41a;
+  --c-warning: #faad14;
+  --c-error: #f5222d;
+  --c-info: #1890ff;
+
+  /* 间距系统 */
+  --space-xs: 8px;
+  --space-sm: 16px;
+  --space-md: 24px;
+  --space-lg: 32px;
+  --space-xl: 48px;
+
+  /* 圆角系统 */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-xxl: 20px;
+
+  /* 阴影系统 */
+  --shadow-subtle: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-light: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-medium: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-brand: 0 2px 8px rgba(102, 126, 234, 0.3);
+  --shadow-brand-hover: 0 6px 16px rgba(102, 126, 234, 0.4);
+
+  /* 内边缘高光 - taste-skill 核心 */
+  --inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* ==================== 卡片组件 - taste-skill 风格 ==================== */
+.card-tasteskill {
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-xxl);
+  padding: var(--space-xl) 40px;
+  box-shadow: var(--inset-highlight), var(--shadow-subtle);
+  transition: all 0.2s ease;
+}
+
+.card-tasteskill:hover {
+  box-shadow: var(--inset-highlight), var(--shadow-light);
+}
+
+/* 紧凑卡片 */
+.card-tasteskill-compact {
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-md) var(--space-lg);
+  box-shadow: var(--inset-highlight), var(--shadow-subtle);
+  transition: all 0.2s ease;
+}
+
+.card-tasteskill-compact:hover {
+  box-shadow: var(--inset-highlight), var(--shadow-light);
+  transform: translateY(-2px);
+}
+
+/* 小型卡片 */
+.card-tasteskill-sm {
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-sm) var(--space-md);
+  box-shadow: var(--inset-highlight), var(--shadow-subtle);
+  transition: all 0.15s ease;
+}
+
+/* ==================== 输入框 - taste-skill 风格 ==================== */
+.input-tasteskill {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  color: var(--c-text);
+  background: var(--c-card);
+  border: 1px solid var(--c-border-hover);
+  border-radius: var(--radius-md);
+  transition: all 0.15s ease;
+  outline: none;
+}
+
+.input-tasteskill::placeholder {
+  color: var(--c-text-light);
+}
+
+.input-tasteskill:hover {
+  border-color: var(--c-border-active);
+}
+
+.input-tasteskill:focus {
+  border-color: var(--c-brand);
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+/* 文本域 */
+.textarea-tasteskill {
+  width: 100%;
+  min-height: 100px;
+  padding: 12px 16px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--c-text);
+  background: var(--c-card);
+  border: 1px solid var(--c-border-hover);
+  border-radius: var(--radius-md);
+  transition: all 0.15s ease;
+  outline: none;
+  resize: vertical;
+}
+
+.textarea-tasteskill::placeholder {
+  color: var(--c-text-light);
+}
+
+.textarea-tasteskill:hover {
+  border-color: var(--c-border-active);
+}
+
+.textarea-tasteskill:focus {
+  border-color: var(--c-brand);
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+/* 选择框 */
+.select-tasteskill {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  color: var(--c-text);
+  background: var(--c-card);
+  border: 1px solid var(--c-border-hover);
+  border-radius: var(--radius-md);
+  transition: all 0.15s ease;
+  outline: none;
+  cursor: pointer;
+}
+
+.select-tasteskill:hover {
+  border-color: var(--c-border-active);
+}
+
+.select-tasteskill:focus {
+  border-color: var(--c-brand);
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+/* ==================== 按钮 - taste-skill 风格 ==================== */
+/* 主要按钮 */
+.btn-tasteskill-primary {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 15px;
+  font-weight: 500;
+  color: white;
+  background: linear-gradient(180deg, var(--c-brand) 0%, var(--c-brand-dark) 100%);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: var(--inset-highlight), var(--shadow-brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-tasteskill-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--inset-highlight), var(--shadow-brand-hover);
+}
+
+.btn-tasteskill-primary:active {
+  transform: translateY(0);
+}
+
+.btn-tasteskill-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* 次要按钮 */
+.btn-tasteskill-secondary {
+  height: 44px;
+  padding: 0 20px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--c-text);
+  background: var(--c-card);
+  border: 1px solid var(--c-border-hover);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: var(--inset-highlight), var(--shadow-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-tasteskill-secondary:hover {
+  border-color: var(--c-border-active);
+  box-shadow: var(--inset-highlight), var(--shadow-light);
+  transform: translateY(-1px);
+}
+
+.btn-tasteskill-secondary:active {
+  transform: translateY(0);
+}
+
+/* 文本按钮 */
+.btn-tasteskill-text {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-tasteskill-text:hover {
+  color: var(--c-text);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.btn-tasteskill-text:active {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+/* 小按钮 */
+.btn-tasteskill-sm {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-text);
+  background: var(--c-card);
+  border: 1px solid var(--c-border-hover);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-tasteskill-sm:hover {
+  border-color: var(--c-border-active);
+  transform: translateY(-1px);
+}
+
+/* ==================== 徽章和标签 ==================== */
+.badge-tasteskill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--c-text);
+  background: rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+}
+
+.badge-tasteskill-brand {
+  color: var(--c-brand);
+  background: rgba(102, 126, 234, 0.1);
+  border-color: rgba(102, 126, 234, 0.2);
+}
+
+.badge-tasteskill-success {
+  color: var(--c-success);
+  background: rgba(82, 196, 26, 0.1);
+  border-color: rgba(82, 196, 26, 0.2);
+}
+
+/* ==================== 进度条 ==================== */
+.progress-tasteskill {
+  width: 100%;
+  height: 8px;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-tasteskill-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--c-brand) 0%, var(--c-brand-light) 100%);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+/* ==================== 分隔线 ==================== */
+.divider-tasteskill {
+  height: 1px;
+  background: var(--c-border);
+  margin: var(--space-md) 0;
+}
+
+.divider-tasteskill-vertical {
+  width: 1px;
+  height: 100%;
+  background: var(--c-border);
+  margin: 0 var(--space-sm);
+}
+
+/* ==================== 页面背景 ==================== */
+.page-ground-tasteskill {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ground-grid-tasteskill {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.ground-mist-tasteskill {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 800px 600px at 50% 20%,
+    rgba(102, 126, 234, 0.08),
+    transparent 60%
+  );
+}
+
+/* ==================== 工具类 ==================== */
+.text-muted {
+  color: var(--c-text-muted);
+}
+
+.text-light {
+  color: var(--c-text-light);
+}
+
+.text-brand {
+  color: var(--c-brand);
+}
+
+/* ==================== 响应式调整 ==================== */
+@media (max-width: 768px) {
+  .card-tasteskill {
+    padding: var(--space-lg) var(--space-md);
+    border-radius: var(--radius-xl);
+  }
+
+  .card-tasteskill-compact {
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-lg);
+  }
+}

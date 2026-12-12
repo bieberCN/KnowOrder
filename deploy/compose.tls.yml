@@ -1,0 +1,23 @@
+services:
+  gateway:
+    image: caddy:2-alpine
+    container_name: KnowOrder-gateway
+    restart: unless-stopped
+    mem_limit: 160m
+    cpus: 0.5
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./tls/Caddyfile:/etc/caddy/Caddyfile:ro
+      - knoworder-tls-data:/data
+      - knoworder-tls-config:/config
+    networks:
+      - campus-engine
+networks:
+  campus-engine:
+    external: true
+    name: knoworder_WeKnora-network
+volumes:
+  knoworder-tls-data:
+  knoworder-tls-config:

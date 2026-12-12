@@ -11,3 +11,5 @@ data/
 backups/
 .weknora-import.*/
 .runtime/
+dist/
+weknora/frontend/dist/

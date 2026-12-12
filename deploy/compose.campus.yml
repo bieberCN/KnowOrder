@@ -1,0 +1,24 @@
+services:
+  campus:
+    image: knoworder-campus:p1-20261213
+    container_name: KnowOrder-campus
+    restart: unless-stopped
+    env_file:
+      - ../.runtime/campus.env
+    mem_limit: 192m
+    cpus: 0.75
+    pids_limit: 128
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    networks:
+      - campus-engine
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8091/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+networks:
+  campus-engine:
+    external: true
+    name: knoworder_WeKnora-network

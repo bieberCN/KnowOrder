@@ -29,6 +29,8 @@ ssh -L 18080:127.0.0.1:18080 ec2-user@你的服务器地址
 
 然后浏览器打开 `http://127.0.0.1:18080`。不需要为数据库、Redis、解析器或 app API 开放公网端口。使用网站域名 / HTTPS 时另行配置入口代理。
 
+需要公网直接访问时，在 `.runtime/.env` 中增加 `FRONTEND_BIND=0.0.0.0`，重新运行启动脚本；随后在 EC2 安全组入站规则中放行 TCP 18080（可将来源限定为自己的公网 IP），访问 `http://服务器公网IP:18080`。公网长期使用应配置域名与 HTTPS，避免经明文 HTTP 传输账号和模型凭据。数据库等内部服务仍不映射公网端口。
+
 ## 配置与数据位置
 
 - `.runtime/.env`：实际私有环境配置，权限 0600，已被 Git 忽略。
@@ -49,6 +51,30 @@ ssh -L 18080:127.0.0.1:18080 ec2-user@你的服务器地址
 
 脚本执行 Compose 配置校验、镜像拉取、带超时的容器就绪检查及前端 HTTP 检查；任何一步失败都会停止，之前生成的配置会保留。不要公开粘贴 `docker compose config` 的完整输出，使用 `config --quiet` 检查即可。
 
-当前 Codex 执行环境缺少 Docker / Go，不能提权、不能解析外网地址，因此本轮只能验证脚本、配置生成和离线测试，尚不能宣称服务已启动。
+2026-12-06 复查：Docker 客户端已安装，但当前 Codex 会话连接 Docker socket 被拒绝（operation not permitted），本机会话无法连接 18080，外网 DNS 解析失败。用户此前已在普通 SSH 终端成功启动基线容器；当前会话不能据此确认其最新运行状态或公网可达性。
 
 安装依据：[AWS 的 Amazon Linux 2023 Docker 安装说明](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-docker.html)、[Docker Compose 插件安装说明](https://docs.docker.com/compose/install/linux/)。上游配置依据固定源提交中的 `docker-compose.yml` 与 `.env.example`；Compose 插件固定为本轮核对的 `v5.8.1` 并校验发布资产 SHA256。
+
+
+## 公网绑定的宿主机复核
+
+当前 `.runtime/.env` 已设置 `FRONTEND_BIND=0.0.0.0`。在普通 SSH 终端运行以下命令，仅重建前端并检查实际绑定，不打印完整配置或密钥：
+
+```bash
+cd /home/ec2-user/imaagent/KnowOrder
+sudo docker --config "$PWD/.runtime/docker" compose \
+  --project-name knoworder --project-directory "$PWD/weknora" \
+  --env-file "$PWD/.runtime/.env" \
+  -f "$PWD/weknora/docker-compose.yml" -f "$PWD/deploy/compose.local.yml" \
+  up -d --no-deps frontend
+sudo docker port KnowOrder-frontend 80/tcp
+curl --fail --head --max-time 10 http://127.0.0.1:18080
+```
+
+端口输出应包含 `0.0.0.0:18080`，本机 HTTP 检查应成功。随后在该实例关联的 EC2 安全组放行 TCP 18080，来源可限定为自己的公网 IP `/32`，用自己电脑浏览器访问 `http://服务器公网IP:18080`。本机成功不代表公网成功；需同时确认实例有公网 IP、子网路由和安全组允许访问。无需开放其他服务端口。长期入口仍需域名与 HTTPS。
+
+## KnowOrder 首批源码修改
+
+知识库首页已接入 `KnowOrderQuickStart.vue`，提供模型设置、创建知识库、文件导入验证三步说明，包含中英文和创建权限提示。该组件未做模型就绪检测，不能作为模型连接成功的证据。空库时展开，已有库时折叠，用户可以手动展开。
+
+这些修改不在当前固定上游镜像中。前端依赖尚未安装，本会话执行 `npm run build` 因缺少 Vite 失败，且 npm registry 无法解析；构建、浏览器验证和自定义镜像部署仍待完成。

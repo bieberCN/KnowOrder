@@ -1,0 +1,3 @@
+services:
+  campus:
+    image: knoworder-campus:captcha-fix

@@ -5,7 +5,7 @@
   "candidate_tag": "v0.9.1",
   "candidate_commit": "71c32af9273482e0dad013d0e3bea2f4d719516c",
   "inspected_main_commit": "2bb781eb6a25bc48c0d5b52d1d7ee259d8996a90",
-  "source_checkout_present": false,
+  "source_checkout_present": true,
   "upstream_compiled": false,
   "partial_source_review": true,
   "existing_extension_targets": [
@@ -206,5 +206,7 @@
     "来源修订、删除传播和多索引发布需要实际集成测试",
     "标签版与main中恢复和发布改动需要逐提交评估",
     "专门架构参考文档未提供；已查看本地三张参考图片"
-  ]
+  ],
+  "source_directory": "weknora",
+  "source_format": "source-snapshot"
 }

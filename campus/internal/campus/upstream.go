@@ -1,0 +1,146 @@
+package campus
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"sync"
+)
+
+type Actor struct {
+	ID          string `json:"id"`
+	Email       string `json:"email"`
+	Name        string `json:"name"`
+	SystemAdmin bool   `json:"-"`
+}
+type Engine struct {
+	BaseURL, Email, Password string
+	Client                   *http.Client
+	mu                       sync.Mutex
+	token                    string
+}
+
+func (e *Engine) request(ctx context.Context, method, path string, body io.Reader, contentType, token string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(e.BaseURL, "/")+path, body)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+	return e.Client.Do(req)
+}
+func (e *Engine) Authenticate(ctx context.Context, token string) (Actor, error) {
+	var a Actor
+	r, err := e.request(ctx, "GET", "/api/v1/auth/me", nil, "", token)
+	if err != nil {
+		return a, err
+	}
+	defer r.Body.Close()
+	if r.StatusCode != 200 {
+		return a, errors.New("invalid authentication")
+	}
+	var v struct {
+		Success bool `json:"success"`
+		Data    struct {
+			User struct {
+				ID          string `json:"id"`
+				Email       string `json:"email"`
+				Username    string `json:"username"`
+				SystemAdmin bool   `json:"is_system_admin"`
+			} `json:"user"`
+		} `json:"data"`
+	}
+	if err = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&v); err != nil || !v.Success || v.Data.User.ID == "" {
+		return a, errors.New("invalid authentication response")
+	}
+	return Actor{v.Data.User.ID, v.Data.User.Email, v.Data.User.Username, v.Data.User.SystemAdmin}, nil
+}
+func (e *Engine) serviceToken(ctx context.Context, refresh bool) (string, error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.token != "" && !refresh {
+		return e.token, nil
+	}
+	if e.Email == "" || e.Password == "" {
+		return "", errors.New("knowledge engine service credentials are not configured")
+	}
+	payload, _ := json.Marshal(map[string]string{"email": e.Email, "password": e.Password})
+	r, err := e.request(ctx, "POST", "/api/v1/auth/login", bytes.NewReader(payload), "application/json", "")
+	if err != nil {
+		return "", err
+	}
+	defer r.Body.Close()
+	var v struct {
+		Success bool   `json:"success"`
+		Token   string `json:"token"`
+	}
+	if json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&v) != nil || !v.Success || v.Token == "" {
+		return "", errors.New("knowledge engine service login failed")
+	}
+	e.token = v.Token
+	return v.Token, nil
+}
+func (e *Engine) JSON(ctx context.Context, method, path string, input any, output any) error {
+	token, err := e.serviceToken(ctx, false)
+	if err != nil {
+		return err
+	}
+	var body []byte
+	if input != nil {
+		body, err = json.Marshal(input)
+		if err != nil {
+			return err
+		}
+	}
+	for attempt := 0; attempt < 2; attempt++ {
+		r, err := e.request(ctx, method, path, bytes.NewReader(body), "application/json", token)
+		if err != nil {
+			return err
+		}
+		if r.StatusCode == 401 && attempt == 0 {
+			r.Body.Close()
+			token, err = e.serviceToken(ctx, true)
+			if err != nil {
+				return err
+			}
+			continue
+		}
+		defer r.Body.Close()
+		if r.StatusCode < 200 || r.StatusCode >= 300 {
+			return fmt.Errorf("knowledge engine returned status %d", r.StatusCode)
+		}
+		if output == nil {
+			io.Copy(io.Discard, io.LimitReader(r.Body, 1<<20))
+			return nil
+		}
+		return json.NewDecoder(io.LimitReader(r.Body, 4<<20)).Decode(output)
+	}
+	return errors.New("knowledge engine authorization failed")
+}
+func (e *Engine) Stream(ctx context.Context, method, path string, body io.Reader, contentType string) (*http.Response, error) {
+	token, err := e.serviceToken(ctx, false)
+	if err != nil {
+		return nil, err
+	}
+	r, err := e.request(ctx, method, path, body, contentType, token)
+	if err != nil {
+		return nil, err
+	}
+	if r.StatusCode == 401 {
+		r.Body.Close()
+		e.serviceToken(ctx, true)
+		return nil, errors.New("knowledge service session refreshed; retry the request")
+	}
+	if r.StatusCode < 200 || r.StatusCode >= 300 {
+		r.Body.Close()
+		return nil, fmt.Errorf("knowledge engine returned status %d", r.StatusCode)
+	}
+	return r, nil
+}
