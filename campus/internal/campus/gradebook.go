@@ -237,7 +237,7 @@ func (s *Server) publishTranscripts(ctx context.Context, a Actor, c Course, targ
 // personal knowledge base. Missing personal library is skipped silently.
 func (s *Server) publishTranscript(ctx context.Context, a Actor, c Course, studentID string, score int, credit float64) error {
 	var no, name, teacher string
-	if err := s.DB.QueryRow(ctx, `SELECT e.student_no,e.real_name,COALESCE(u.name,'') FROM campus_enrollments e JOIN campus_users u ON u.id=c.teacher_id WHERE e.course_id=$1 AND e.student_id=$2`, c.ID, studentID).Scan(&no, &name, &teacher); err != nil {
+	if err := s.DB.QueryRow(ctx, `SELECT e.student_no,e.real_name,COALESCE(u.name,'') FROM campus_enrollments e JOIN campus_courses c ON c.id=e.course_id JOIN campus_users u ON u.id=c.teacher_id WHERE e.course_id=$1 AND e.student_id=$2`, c.ID, studentID).Scan(&no, &name, &teacher); err != nil {
 		return err
 	}
 	var releasedAt time.Time
@@ -259,6 +259,10 @@ func (s *Server) publishTranscript(ctx context.Context, a Actor, c Course, stude
 		return err
 	}
 	if _, err = s.DB.Exec(ctx, `UPDATE campus_gradebook SET transcript_id=$1 WHERE course_id=$2 AND student_id=$3`, knowledgeID, c.ID, studentID); err != nil {
+		return err
+	}
+	// 登记 campus_files,让学生在自己的资料列表能看到成绩单
+	if _, err = s.DB.Exec(ctx, `INSERT INTO campus_files(id,library_id,upstream_id,name,size,created_by,published) VALUES($1,$2,$3,$4,$5,$6,false) ON CONFLICT(upstream_id) DO NOTHING`, ID(), libID, knowledgeID, filename, len(markdown), studentID); err != nil {
 		return err
 	}
 	_ = s.auditEvent(ctx, a, "transcript.upload", studentID, map[string]string{"library_id": libID, "course_id": c.ID, "knowledge_id": knowledgeID})

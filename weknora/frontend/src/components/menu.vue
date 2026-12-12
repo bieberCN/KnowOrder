@@ -515,32 +515,30 @@ const getIconActiveState = (itemPath: string) => {
 };
 
 // 分离上下两部分菜单（使用 visibleMenuArr 以便 lite 模式过滤 logout）
-const TOP_MENU_PATHS = new Set(['creatChat', 'knowledge-bases', 'artifacts', 'agents', 'automations', 'toolbox', 'organizations']);
+const TOP_MENU_PATHS = new Set(['creatChat', 'knowledge-bases', 'agents']);
 
 
 const topMenuItems = computed<MenuItem[]>(() => {
+    // 架构定稿:通用端 3 项(对话/知识库/智能体)+ 按角色的校园投影;底座其余能力(产物/自动化/工具箱/共享空间)不在侧栏露出
     const original = (visibleMenuArr.value as unknown as MenuItem[]).filter(item => TOP_MENU_PATHS.has(item.path));
-    // 教务端「教学组织」入口(架构定稿 2.2): 院系与专业 / 班级 / 邀请中心为 P1 落地页;
-    // 班级已收敛到独立页面,旧「班级与课程」对教务收敛为「课程空间」;教师/学生入口不动。
     const campusItems: MenuItem[] = [];
     if (campus.availablePortals.includes('academic')) campusItems.push(
       { type: 'group', title: '教学组织' },
       { title: '院系与专业', path: 'campus/departments', icon: 'organization' },
       { title: '班级', path: 'campus/classes', icon: 'zhishiku' },
-      { title: '邀请中心', path: 'campus/invites', icon: 'agent' },
-      { title: '课程空间', path: 'campus/courses', icon: 'zhishiku' },
+      { title: '课程', path: 'campus/courses', icon: 'zhishiku' },
       { title: '考试与成绩', path: 'campus/exams', icon: 'artifact' },
-      { title: '个人课程资料', path: 'campus/libraries', icon: 'zhishiku' },
-      { title: '校园身份授权', path: 'campus/roles', icon: 'organization' },
-      { title: '校园操作记录', path: 'campus/audit', icon: 'automation' },
-      { title: '学生批量导入', path: 'campus/students/import', icon: 'organization' },
+      { title: '邀请中心', path: 'campus/invites', icon: 'agent' },
+    );
+    else if (campus.availablePortals.includes('student')) campusItems.push(
+      { title: '我的课程', path: 'campus/student/courses', icon: 'zhishiku' },
+      { title: '考试与成绩', path: 'campus/student/grades', icon: 'artifact' },
     );
     else campusItems.push(
-      { title: '班级与课程', path: 'campus/courses', icon: 'zhishiku' },
-      { title: '考试与成绩', path: 'campus/exams', icon: 'artifact' },
-      { title: '个人课程资料', path: 'campus/libraries', icon: 'zhishiku' },
+      { title: '我的教学', path: 'campus/teacher', icon: 'zhishiku' },
+      { title: '考试与成绩', path: 'campus/teacher/exams', icon: 'artifact' },
     );
-    return [...original, { title: '模型与系统设置', path: 'settings', icon: 'setting' }, ...campusItems];
+    return [...original, ...campusItems];
 });
 
 const bottomMenuItems = computed<MenuItem[]>(() => {
