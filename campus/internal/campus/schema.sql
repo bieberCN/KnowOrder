@@ -40,3 +40,21 @@ CREATE INDEX IF NOT EXISTS campus_thesis_student ON campus_thesis(student_id);
 CREATE TABLE IF NOT EXISTS campus_spaces(id text PRIMARY KEY,kind text NOT NULL CHECK(kind IN ('department','major','class','course')),ref_id text NOT NULL,school_id text NOT NULL REFERENCES campus_schools(id),name text NOT NULL,upstream_id text UNIQUE NOT NULL,upstream_org_id text NOT NULL DEFAULT '',created_by text NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(kind,ref_id));
 CREATE TABLE IF NOT EXISTS campus_space_grants(space_id text REFERENCES campus_spaces(id),user_id text REFERENCES campus_users(id),role text NOT NULL DEFAULT 'member' CHECK(role IN ('admin','member')),created_by text NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(space_id,user_id));
 INSERT INTO campus_schema_version(version) VALUES(4) ON CONFLICT DO NOTHING;
+-- v5: 邀请开通(免登录注册)onboard 链路：手机号字段 + 教师邀请类型 + 教师档案（幂等）
+ALTER TABLE campus_users ADD COLUMN IF NOT EXISTS phone text NOT NULL DEFAULT '';
+ALTER TABLE campus_profiles ADD COLUMN IF NOT EXISTS phone text NOT NULL DEFAULT '';
+DO $$
+DECLARE old_check text;
+BEGIN
+  SELECT conname INTO old_check FROM pg_constraint
+  WHERE conrelid = 'campus_invites'::regclass AND contype = 'c' AND conname = 'campus_invites_type_check'
+    AND pg_get_constraintdef(oid) NOT LIKE '%teacher%';
+  IF old_check IS NOT NULL THEN
+    EXECUTE format('ALTER TABLE campus_invites DROP CONSTRAINT %I', old_check);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'campus_invites'::regclass AND conname = 'campus_invites_type_check') THEN
+    ALTER TABLE campus_invites ADD CONSTRAINT campus_invites_type_check CHECK(type IN ('course','department','teacher'));
+  END IF;
+END $$;
+CREATE TABLE IF NOT EXISTS campus_teacher_profiles(id text PRIMARY KEY,user_id text NOT NULL UNIQUE REFERENCES campus_users(id),teacher_no text NOT NULL UNIQUE,department_id text REFERENCES campus_departments(id),phone text NOT NULL DEFAULT '',created_at timestamptz NOT NULL DEFAULT now());
+INSERT INTO campus_schema_version(version) VALUES(5) ON CONFLICT DO NOTHING;

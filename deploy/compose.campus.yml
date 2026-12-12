@@ -1,6 +1,6 @@
 services:
   campus:
-    image: knoworder-campus:p2p4-fix2
+    image: knoworder-campus:onboard-v5
     container_name: KnowOrder-campus
     restart: unless-stopped
     env_file:

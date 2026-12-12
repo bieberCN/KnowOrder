@@ -214,7 +214,7 @@ func (s *Server) saveExam(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if !c.Active || !s.canManageCourse(r.Context(), c, actor(r).ID) {
+	if !c.Active || !s.canAuthorExams(r.Context(), c, actor(r).ID) {
 		return deny()
 	}
 	if !required(in.Title, 150) || in.DurationMinutes < 1 || in.DurationMinutes > 240 || !in.ClosesAt.After(in.OpensAt) || in.ClosesAt.Sub(in.OpensAt) > 90*24*time.Hour {

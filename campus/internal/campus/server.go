@@ -123,6 +123,9 @@ func (s *Server) Handler() http.Handler {
 			writeJSON(w, 500, map[string]any{"success": false, "message": "验证码生成失败"})
 		}
 	})
+	// 邀请开通（无需认证）：新用户凭邀请码自助开户；preview 供表单读取邀请类型与可选班级/院系
+	m.HandleFunc("GET /api/v1/campus/onboard/preview", s.public(s.previewOnboard))
+	m.HandleFunc("POST /api/v1/campus/onboard", s.public(s.onboard))
 	route := func(pattern string, fn func(http.ResponseWriter, *http.Request) error) {
 		m.HandleFunc(pattern, s.auth(fn))
 	}
@@ -136,6 +139,8 @@ func (s *Server) Handler() http.Handler {
 	route("POST "+p+"/students/import", s.importStudents)
 	route("GET "+p+"/classes", s.listClasses)
 	route("POST "+p+"/classes", s.createClass)
+	route("GET "+p+"/classes/{class}/students", s.classStudents)
+	route("GET "+p+"/classes/{class}/grades", s.classGrades)
 	route("GET "+p+"/departments", s.listDepartments)
 	route("POST "+p+"/departments", s.createDepartment)
 	route("PATCH "+p+"/departments/{department}", s.updateDepartment)
@@ -147,6 +152,9 @@ func (s *Server) Handler() http.Handler {
 	route("GET "+p+"/departments/{department}/invites", s.listDepartmentInvites)
 	route("POST "+p+"/departments/{department}/invites", s.createDepartmentInvite)
 	route("DELETE "+p+"/departments/{department}/invites/{invite}", s.revokeDepartmentInvite)
+	route("GET "+p+"/teacher-invites", s.listTeacherInvites)
+	route("POST "+p+"/teacher-invites", s.createTeacherInvite)
+	route("DELETE "+p+"/teacher-invites/{invite}", s.revokeTeacherInvite)
 	route("GET "+p+"/courses", s.listCourses)
 	route("POST "+p+"/courses", s.createCourse)
 	route("GET "+p+"/courses/{course}", s.courseDetail)
@@ -200,6 +208,22 @@ func (s *Server) Handler() http.Handler {
 		}()
 		m.ServeHTTP(w, r)
 	})
+}
+// public exposes a campus handler without authentication (invite onboarding).
+// Error mapping mirrors auth(): apiError becomes its status+message, anything
+// else is logged and answered as a generic 500.
+func (s *Server) public(fn func(http.ResponseWriter, *http.Request) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := fn(w, r); err != nil {
+			var e apiError
+			if errors.As(err, &e) {
+				writeJSON(w, e.Status, map[string]any{"success": false, "message": e.Message})
+				return
+			}
+			log.Printf("campus public request failed: %s %s: %v", r.Method, r.URL.Path, err)
+			writeJSON(w, 500, map[string]any{"success": false, "message": "操作未完成，请重试"})
+		}
+	}
 }
 func (s *Server) auth(fn func(http.ResponseWriter, *http.Request) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

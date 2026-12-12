@@ -6,7 +6,11 @@ document.getElementById('reveal').addEventListener('click',event=>{const visible
 form.addEventListener('submit',async event=>{
  event.preventDefault();if(button.disabled)return;button.disabled=true;button.textContent='正在登录…';message.textContent='';
  try{
-  const response=await fetch('/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:document.getElementById('account').value.trim(),password:password.value}),signal:AbortSignal.timeout(30000)});
+  const raw=document.getElementById('account').value.trim();
+  // 学号登录:不含 @ 的输入按校园内部邮箱规则转换({学号}@knoworder.internal)。
+  // 内部邮箱统一小写存储,故这里对学号做小写化,避免大小写不一致导致登录失败。
+  const account=raw.includes('@')?raw:raw.toLowerCase()+'@knoworder.internal';
+  const response=await fetch('/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:account,password:password.value}),signal:AbortSignal.timeout(30000)});
   const data=await response.json();if(!response.ok||!data.success||!data.user||!data.token)throw new Error(data.message||data.error?.message||'登录失败，请检查账号和密码');
   const user=data.user,tenant=data.active_tenant||data.tenant;
   // Match the main application's established session storage contract.

@@ -19,7 +19,7 @@ func (s *Server) generateQuestions(w http.ResponseWriter, r *http.Request) error
 		return err
 	}
 	practice := strings.HasSuffix(r.URL.Path, "/generate-practice")
-	if !c.Active || (!practice && !s.canManageCourse(r.Context(), c, actor(r).ID)) || (practice && (c.EnrollmentStatus != "active" || !s.canReadCourse(r.Context(), c, actor(r).ID))) {
+	if !c.Active || (!practice && !s.canAuthorExams(r.Context(), c, actor(r).ID)) || (practice && (c.EnrollmentStatus != "active" || !s.canReadCourse(r.Context(), c, actor(r).ID))) {
 		return deny()
 	}
 	var in struct {

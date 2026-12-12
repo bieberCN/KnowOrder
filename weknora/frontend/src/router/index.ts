@@ -94,6 +94,14 @@ const router = createRouter({
       meta: { requiresInit: true, requiresAuth: true }
     },
     {
+      // 邀请开通(免登录):新用户凭邀请码自助开户的独立落地页。
+      // 注册为顶层静态路由(早于 /platform 子树),未登录不经过平台外壳与登录守卫。
+      path: "/platform/campus/onboard",
+      name: "campusOnboard",
+      component: () => import("../views/campus/OnboardView.vue"),
+      meta: { requiresAuth: false, requiresInit: false }
+    },
+    {
       path: "/platform",
       name: "Platform",
       redirect: "/platform/creatChat",
@@ -123,6 +131,7 @@ const router = createRouter({
         { path: "campus/departments", name: "campusDepartments", component: () => import("../views/campus/DepartmentsView.vue"), meta: { requiresAuth: true } },
         { path: "campus/classes", name: "campusClasses", component: () => import("../views/campus/ClassesView.vue"), meta: { requiresAuth: true } },
         { path: "campus/invites", name: "campusInvites", component: () => import("../views/campus/InvitesView.vue"), meta: { requiresAuth: true } },
+        { path: "campus/teachers", name: "campusTeachers", component: () => import("../views/campus/TeachersView.vue"), meta: { requiresAuth: true } },
         {
           path: "tenant",
           redirect: "/platform/settings"

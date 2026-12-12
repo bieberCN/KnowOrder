@@ -3,7 +3,10 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCampusStore } from '@/stores/campus'
 import { teacherAPI, isNotReady, normalizeSchedules, type CampusCourse, type Exam, type Attempt, type ScheduleSlot } from '@/api/campus/teacher'
+import { campusAPI } from '@/api/campus'
+import { MessagePlugin } from 'tdesign-vue-next'
 import TeacherNav from '@/components/campus/TeacherNav.vue'
+import ClassRoster from '@/components/campus/ClassRoster.vue'
 
 const campus = useCampusStore()
 const router = useRouter()
@@ -14,6 +17,23 @@ const examsByCourse = ref<Record<string, Exam[]>>({})
 const attemptsByExam = ref<Record<string, Attempt[]>>({})
 const slots = ref<ScheduleSlot[]>([])
 const scheduleReady = ref(true)
+// 课程邀请(教师端入口):对任教课程生成专属邀请链接,明文一次展示
+const inviteCourseId = ref('')
+const inviteForm = ref({ valid_days: 7, max_uses: 40 })
+const courseInvites = ref<any[]>([])
+const inviteGenerating = ref(false)
+const inviteDialog = ref(false)
+const createdInvite = ref<{ token: string; join_path: string; expires_at: string } | null>(null)
+// 授课班级名单与成绩
+const rosterCourse = ref<CampusCourse | null>(null)
+const rosterVisible = ref(false)
+const taughtClasses = computed(() => {
+  const seen = new Map<string, { id: string; name: string }>()
+  for (const c of courses.value) {
+    if (c.class_id && !seen.has(c.class_id)) seen.set(c.class_id, { id: c.class_id, name: c.class_name || '未命名班级' })
+  }
+  return [...seen.values()]
+})
 
 const labels: Record<string, string> = { academic: '教务端', teacher: '教师端', student: '学生端' }
 const stateLabel: Record<string, string> = { draft: '草稿', published: '已分发', closed: '待阅卷', grades_submitted: '待教务发布', released: '成绩已发布' }
@@ -67,6 +87,30 @@ function switchPortal(p: string) {
   router.push(home).catch(() => {})
 }
 
+async function loadCourseInvites() {
+  if (!inviteCourseId.value) { courseInvites.value = []; return }
+  courseInvites.value = await campusAPI.invites(inviteCourseId.value)
+}
+async function generateCourseInvite() {
+  if (!inviteCourseId.value) { MessagePlugin.warning('请先选择任教课程'); return }
+  inviteGenerating.value = true
+  try {
+    createdInvite.value = await campusAPI.invite(inviteCourseId.value, { valid_days: inviteForm.value.valid_days, max_uses: inviteForm.value.max_uses })
+    inviteDialog.value = true
+    await loadCourseInvites()
+    MessagePlugin.success('课程邀请链接已生成')
+  } catch (e: any) { MessagePlugin.error(e?.response?.data?.message || e?.message || '生成失败') } finally { inviteGenerating.value = false }
+}
+async function copyText(text: string, ok: string) {
+  if (!text) return
+  try { await navigator.clipboard.writeText(text); MessagePlugin.success(ok) } catch {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select()
+    try { document.execCommand('copy'); MessagePlugin.success(ok) } catch { MessagePlugin.error('复制失败，请手动选择复制') } finally { document.body.removeChild(ta) }
+  }
+}
+const inviteFullLink = () => createdInvite.value ? location.origin + createdInvite.value.join_path : ''
+const fmtInviteDate = (s: string) => new Date(s).toLocaleString('zh-CN', { hour12: false })
+
 onMounted(() => run(load))
 </script>
 
@@ -119,6 +163,44 @@ onMounted(() => run(load))
 
     <section class="campus-panel">
       <div class="campus-section-title">
+        <div><h2>课程邀请</h2><p class="muted">对任教课程生成专属邀请链接，已开通账号的学生凭码加入课程；链接明文只展示一次。</p></div>
+      </div>
+      <div class="invite-row">
+        <label>任教课程<select v-model="inviteCourseId" :disabled="busy" @change="run(loadCourseInvites)"><option value="" disabled>选择课程</option><option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }} · {{ c.class_name || '课程空间' }}</option></select></label>
+        <label>有效天数<select v-model="inviteForm.valid_days"><option v-for="d in [1,3,7,14,30]" :key="d" :value="d">{{ d }} 天</option></select></label>
+        <label>人数上限<input v-model.number="inviteForm.max_uses" type="number" min="1" max="1000"></label>
+        <button class="primary" :disabled="busy || inviteGenerating || !inviteCourseId" @click="generateCourseInvite">生成课程邀请链接</button>
+      </div>
+      <p v-if="!courses.length" class="muted">暂无任教课程。任教课程由教务分配，也可直接创建课程空间。</p>
+      <div v-else-if="courseInvites.length" class="invite-list">
+        <div v-for="i in courseInvites" :key="i.id" class="campus-row">
+          <span>{{ i.email || '通用邀请' }} · 已使用 {{ i.uses }} / {{ i.max_uses }} · 有效期至 {{ fmtInviteDate(i.expires_at) }}</span>
+          <span v-if="i.revoked">已撤销</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="campus-panel">
+      <div class="campus-section-title">
+        <div><h2>授课班级</h2><p class="muted">点击班级查看学生名单与已发布成绩。</p></div>
+      </div>
+      <div v-if="!taughtClasses.length" class="campus-empty">
+        <span class="empty-mark">▦</span>
+        <h3>暂无授课班级</h3>
+        <p>任教课程绑定行政班后，这里即可查看班级名单与成绩。</p>
+      </div>
+      <div v-else class="campus-course-grid">
+        <button v-for="c in taughtClasses" :key="c.id" class="campus-course-card" @click="rosterCourse = courses.find(x => x.class_id === c.id) || null; rosterVisible = true">
+          <div class="course-card-top"><span class="course-monogram">{{ c.name.slice(0, 1) }}</span><t-tag size="small" variant="light" theme="primary">授课班级</t-tag></div>
+          <h3>{{ c.name }}</h3>
+          <p>名单与成绩</p>
+          <footer><span>{{ courses.filter(x => x.class_id === c.id).length }} 门任教课程</span><span>查看班级</span></footer>
+        </button>
+      </div>
+    </section>
+
+    <section class="campus-panel">
+      <div class="campus-section-title">
         <div><h2>待评阅</h2><p class="muted">考试结束收卷后，简答题需要评阅</p></div>
         <button class="text-button" @click="router.push('/platform/campus/teacher/exams')">题库与考试</button>
       </div>
@@ -155,6 +237,22 @@ onMounted(() => run(load))
     </section>
 
     <footer class="campus-footnote">湘潭理工学院 · KnowOrder 教学空间<span>身份与资料权限由服务器校验</span></footer>
+
+    <t-dialog v-model:visible="inviteDialog" header="课程邀请链接已生成" width="480px" :footer="false" :close-on-overlay-click="false">
+      <p class="campus-alert error"><span>明文只展示这一次，关闭后无法再查看。请立即复制并交给学生。</span></p>
+      <div class="invite-token"><p>{{ createdInvite?.token }}</p></div>
+      <p class="muted">加入链接：{{ inviteFullLink() }}</p>
+      <p class="muted">有效期至 {{ createdInvite ? fmtInviteDate(createdInvite.expires_at) : '—' }} · 人数上限 {{ inviteForm.max_uses }}</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+        <t-button variant="outline" theme="primary" @click="inviteDialog = false">关闭</t-button>
+        <t-button variant="outline" @click="copyText(createdInvite?.token || '', '邀请码已复制')">复制邀请码</t-button>
+        <t-button theme="primary" @click="copyText(inviteFullLink(), '邀请链接已复制')">复制邀请链接</t-button>
+      </div>
+    </t-dialog>
+
+    <t-drawer v-model:visible="rosterVisible" header="班级详情" size="820px" :footer="false" destroy-on-close>
+      <ClassRoster v-if="rosterCourse?.class_id" :class-id="rosterCourse.class_id" :class-name="rosterCourse.class_name || '班级'"/>
+    </t-drawer>
   </div>
 </template>
 
@@ -170,6 +268,13 @@ onMounted(() => run(load))
 .today-list li:first-child { border-top: 0; }
 .today-list strong { color: #21374e; min-width: 180px; }
 .today-list span { color: #ac272a; font-size: 13px; }
+.invite-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.invite-row label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #697b8e; }
+.invite-row input, .invite-row select { border: 1px solid #ccd7e2; border-radius: 6px; padding: 9px 11px; font: inherit; color: #26374a; min-width: 150px; background: #fff; }
+.invite-row button { min-height: 40px; }
+.invite-list { margin-top: 14px; }
+.invite-token { margin: 12px 0; padding: 14px; border: 1px dashed #ccd7e2; border-radius: 6px; background: #f3f5f8; text-align: center; }
+.invite-token p { margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 18px; word-break: break-all; color: #21374e; user-select: all; }
 .not-ready { display: flex; gap: 16px; align-items: flex-start; padding: 18px; background: #faf6f2; border: 1px dashed #d8c6b8; border-radius: 9px; }
 .not-ready h3 { margin: 0 0 4px; color: #8f2428; font-size: 15px; }
 .not-ready p { margin: 0; color: #697b8e; font-size: 13px; }

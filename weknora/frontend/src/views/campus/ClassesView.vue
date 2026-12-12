@@ -4,6 +4,7 @@ import {useRouter} from 'vue-router'
 import {MessagePlugin} from 'tdesign-vue-next'
 import {useCampusStore} from '@/stores/campus'
 import {campusAPI as api,type CampusClass,type CampusDepartment,type CampusMajor} from '@/api/campus'
+import ClassRoster from '@/components/campus/ClassRoster.vue'
 
 const campus=useCampusStore(),router=useRouter()
 const classes=ref<CampusClass[]>([])
@@ -11,6 +12,8 @@ const deps=ref<CampusDepartment[]>([])
 const majors=ref<CampusMajor[]>([])
 const busy=ref(false),submitting=ref(false),error=ref(''),ready=ref(false)
 const drawer=ref(false),q=ref('')
+const rosterClass=ref<CampusClass|null>(null)
+const rosterVisible=ref(false)
 const form=ref({name:'',department_id:'',major:'',admission_year:2026,program_version:'2026版'})
 const isAcademic=computed(()=>campus.availablePortals.includes('academic'))
 const errMsg=(e:any)=>e?.response?.data?.message||e?.message||'操作失败，请稍后重试'
@@ -36,6 +39,7 @@ async function run(fn:()=>Promise<void>){if(busy.value)return;busy.value=true;er
 async function load(){const [cs,ds]=await Promise.all([api.classes(campus.schoolId),api.departments(campus.schoolId)]);classes.value=cs;deps.value=ds;ready.value=true}
 async function onDepChange(){form.value.major='';if(!form.value.department_id){majors.value=[];return}await run(async()=>{majors.value=await api.majors(campus.schoolId,form.value.department_id)})}
 function openDrawer(){form.value={name:'',department_id:'',major:'',admission_year:2026,program_version:'2026版'};majors.value=[];drawer.value=true}
+function openRoster(row:CampusClass){rosterClass.value=row;rosterVisible.value=true}
 async function submitClass(ctx:any){if(ctx.validateResult!==true)return;submitting.value=true;try{await api.createClass({school_id:campus.schoolId,name:form.value.name.trim(),major:form.value.major,admission_year:form.value.admission_year,program_version:form.value.program_version});MessagePlugin.success('班级已创建');drawer.value=false;await load()}catch(e){MessagePlugin.error(errMsg(e))}finally{submitting.value=false}}
 async function boot(){try{await campus.load()}catch{return}if(isAcademic.value)await run(load)}
 onMounted(boot)
@@ -65,13 +69,16 @@ watch(()=>campus.schoolId,(n,o)=>{if(n&&n!==o&&isAcademic.value)void run(load)})
         </div>
         <t-button v-if="classes.length" theme="primary" @click="openDrawer"><template #icon><t-icon name="add"/></template>新建班级</t-button>
       </div>
-      <t-table v-if="classes.length" :data="filtered" :columns="columns" row-key="id" size="medium"/>
+      <t-table v-if="classes.length" :data="filtered" :columns="columns" row-key="id" size="medium" :hover="true" @row-click="({row}:{row:CampusClass})=>openRoster(row)">
+        <template #name="{row}"><span class="ko-roster-link">{{row.name}}</span></template>
+      </t-table>
       <div v-else-if="!busy" class="ko-empty">
         <t-icon name="usergroup-add" size="34px" class="ko-empty-icon"/>
         <h3>还没有班级</h3>
         <p>建立第一个班级后，学生凭院系邀请码注册时才能选择归属班级；班级也是后续挂课程与排课的前提。</p>
         <div class="ko-empty-actions"><t-button theme="primary" :disabled="busy" @click="openDrawer">新建第一个班级</t-button></div>
       </div>
+      <p v-if="classes.length" class="ko-form-hint" style="margin-top:10px">点击班级名称查看该班学生名单与成绩。</p>
     </section>
   </template>
 
@@ -88,10 +95,16 @@ watch(()=>campus.schoolId,(n,o)=>{if(n&&n!==o&&isAcademic.value)void run(load)})
       <div class="ko-form-actions"><t-button variant="outline" theme="primary" @click="drawer=false">取消</t-button><t-button theme="primary" type="submit" :loading="submitting">创建</t-button></div>
     </t-form>
   </t-drawer>
+
+  <t-drawer v-model:visible="rosterVisible" :header="'班级详情'" size="820px" :footer="false" destroy-on-close>
+    <ClassRoster v-if="rosterClass" :class-id="rosterClass.id" :class-name="rosterClass.name"/>
+  </t-drawer>
 </div>
 </template>
 <style src="./teaching-org.css"></style>
 <style scoped>
 .ko-page :deep(.t-table td.ko-cell-num){text-align:right}
 .ko-page :deep(.t-table th.ko-cell-num){text-align:right}
+.ko-page :deep(.ko-roster-link){color:var(--ko-red-7);cursor:pointer}
+.ko-page :deep(.t-table tbody tr){cursor:pointer}
 </style>

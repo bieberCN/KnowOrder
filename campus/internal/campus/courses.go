@@ -43,6 +43,13 @@ func (s *Server) getCourse(ctx context.Context, id, user string) (Course, error)
 func (s *Server) canManageCourse(ctx context.Context, c Course, user string) bool {
 	return s.isAcademic(ctx, c.SchoolID, user) || (c.TeacherID == user && s.hasRole(ctx, c.SchoolID, user, "teacher"))
 }
+
+// canAuthorExams restricts exam authoring (建卷/出题) to the course's
+// assigned teacher. Academics manage the organisation but keep only
+// view/review/release on exams (权限定稿:教务不建卷).
+func (s *Server) canAuthorExams(ctx context.Context, c Course, user string) bool {
+	return c.TeacherID == user && s.hasRole(ctx, c.SchoolID, user, "teacher")
+}
 func (s *Server) canReadCourse(ctx context.Context, c Course, user string) bool {
 	return c.Active && (s.canManageCourse(ctx, c, user) || (c.EnrollmentStatus == "active" && s.hasRole(ctx, c.SchoolID, user, "student")))
 }

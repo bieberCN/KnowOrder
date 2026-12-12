@@ -91,7 +91,7 @@ func (s *Server) createDepartmentInvite(w http.ResponseWriter, r *http.Request) 
 	if err = s.auditEvent(r.Context(), a, "invite.create", id, map[string]any{"school_id": d.SchoolID, "department_id": d.ID, "class_ids": classIDs, "max_uses": in.MaxUses}); err != nil {
 		return err
 	}
-	success(w, map[string]any{"id": id, "token": token, "join_path": "/platform/campus?invite=" + token, "expires_at": expires, "class_ids": classIDs})
+	success(w, map[string]any{"id": id, "token": token, "join_path": "/platform/campus/onboard?invite=" + token, "expires_at": expires, "class_ids": classIDs})
 	return nil
 }
 

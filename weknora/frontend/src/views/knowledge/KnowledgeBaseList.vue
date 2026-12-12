@@ -23,7 +23,6 @@
           <p class="header-subtitle" style="--wails-draggable: drag">整理个人知识与课程材料，保留解析、检索、标签和来源引用。</p>
         </div>
       </div>
-      <nav class="knoworder-knowledge-scopes" aria-label="知识空间入口"><span>当前空间知识库</span><router-link to="/platform/campus/courses">课程共享资料</router-link><router-link to="/platform/campus/libraries">个人课程资料</router-link><router-link to="/platform/settings?section=parser">解析设置</router-link><router-link to="/platform/settings?section=models">模型设置</router-link></nav>
       <ResourceListToolbar v-if="!authStore.isLiteMode" v-model="spaceSelection" v-model:query="keyword" :count-all="allKnowledgeBases"
       :count-mine="kbs.length" :count-by-org="effectiveSharedCountByOrg" :count-favorites="kbFavoritesCount"
       :count-recents="kbRecentsCount" />

@@ -88,41 +88,49 @@ func (e *Engine) serviceToken(ctx context.Context, refresh bool) (string, error)
 	return v.Token, nil
 }
 func (e *Engine) JSON(ctx context.Context, method, path string, input any, output any) error {
+	_, err := e.JSONStatus(ctx, method, path, input, output)
+	return err
+}
+
+// JSONStatus behaves like JSON but also returns the upstream HTTP status
+// code, so callers can distinguish business rejections (e.g. password policy,
+// identity conflict) from infrastructure failures.
+func (e *Engine) JSONStatus(ctx context.Context, method, path string, input any, output any) (int, error) {
 	token, err := e.serviceToken(ctx, false)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	var body []byte
 	if input != nil {
 		body, err = json.Marshal(input)
 		if err != nil {
-			return err
+			return 0, err
 		}
 	}
 	for attempt := 0; attempt < 2; attempt++ {
 		r, err := e.request(ctx, method, path, bytes.NewReader(body), "application/json", token)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		if r.StatusCode == 401 && attempt == 0 {
 			r.Body.Close()
 			token, err = e.serviceToken(ctx, true)
 			if err != nil {
-				return err
+				return 0, err
 			}
 			continue
 		}
 		defer r.Body.Close()
 		if r.StatusCode < 200 || r.StatusCode >= 300 {
-			return fmt.Errorf("knowledge engine returned status %d", r.StatusCode)
+			return r.StatusCode, fmt.Errorf("knowledge engine returned status %d", r.StatusCode)
 		}
 		if output == nil {
 			io.Copy(io.Discard, io.LimitReader(r.Body, 1<<20))
-			return nil
+			return r.StatusCode, nil
 		}
-		return json.NewDecoder(io.LimitReader(r.Body, 4<<20)).Decode(output)
+		return r.StatusCode, json.NewDecoder(io.LimitReader(r.Body, 4<<20)).Decode(output)
 	}
-	return errors.New("knowledge engine authorization failed")
+	return 0, errors.New("knowledge engine authorization failed")
 }
 func (e *Engine) Stream(ctx context.Context, method, path string, body io.Reader, contentType string) (*http.Response, error) {
 	token, err := e.serviceToken(ctx, false)

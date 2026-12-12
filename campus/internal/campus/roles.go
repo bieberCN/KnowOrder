@@ -3,6 +3,7 @@ package campus
 import (
 	"net/http"
 	"strings"
+	"time"
 )
 
 func (s *Server) listRoles(w http.ResponseWriter, r *http.Request) error {
@@ -10,19 +11,20 @@ func (s *Server) listRoles(w http.ResponseWriter, r *http.Request) error {
 	if !s.isAcademic(r.Context(), school, actor(r).ID) {
 		return deny()
 	}
-	rows, err := s.DB.Query(r.Context(), `SELECT r.user_id,u.email,u.name,r.role,r.active FROM campus_roles r JOIN campus_users u ON u.id=r.user_id WHERE r.school_id=$1 ORDER BY u.name,r.role`, school)
+	rows, err := s.DB.Query(r.Context(), `SELECT r.user_id,u.email,u.name,r.role,r.active,COALESCE(tp.teacher_no,''),COALESCE(d.name,''),u.seen_at FROM campus_roles r JOIN campus_users u ON u.id=r.user_id LEFT JOIN campus_teacher_profiles tp ON tp.user_id=r.user_id LEFT JOIN campus_departments d ON d.id=tp.department_id WHERE r.school_id=$1 ORDER BY u.name,r.role`, school)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	out := []map[string]any{}
 	for rows.Next() {
-		var id, email, name, role string
+		var id, email, name, role, teacherNo, departmentName string
 		var active bool
-		if err = rows.Scan(&id, &email, &name, &role, &active); err != nil {
+		var seenAt time.Time
+		if err = rows.Scan(&id, &email, &name, &role, &active, &teacherNo, &departmentName, &seenAt); err != nil {
 			return err
 		}
-		out = append(out, map[string]any{"user_id": id, "email": email, "name": name, "role": role, "active": active})
+		out = append(out, map[string]any{"user_id": id, "email": email, "name": name, "role": role, "active": active, "teacher_no": teacherNo, "department_name": departmentName, "seen_at": seenAt})
 	}
 	success(w, out)
 	return rows.Err()
