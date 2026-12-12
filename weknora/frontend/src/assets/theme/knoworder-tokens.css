@@ -1,0 +1,132 @@
+/* KnowOrder 设计系统 v1 · tokens(见《KnowOrder-前端设计系统-v1》附录 A)
+ * 引入顺序: tdesign.css → theme.css → 本文件 → tdesign-overrides.less
+ * 新代码一律引用变量,禁止直写色值/字号(样式守卫统计残留字面量)
+ * 选择器使用 :root:root 与 :root:root[theme-mode] 以压过 theme.css 同形选择器。 */
+
+:root:root, :root:root[theme-mode="light"] {
+  /* ── 湘红(主色,官方红 #AC272A) ─────────────────────────── */
+  --ko-red-1:  #FBF3F2;  --ko-red-2:  #F6DDDB;
+  --ko-red-3:  #EFBDB9;  --ko-red-4:  #E0A3A2;  /* 夜蓝面唯一点缀 */
+  --ko-red-5:  #CF7D7B;  --ko-red-6:  #BD4F4D;
+  --ko-red-7:  #AC272A;  /* 主色 */
+  --ko-red-8:  #8D2023;  --ko-red-9:  #711A1D;  --ko-red-10: #521216;
+
+  /* ── 夜蓝(品牌暗面) ─────────────────────────────────────── */
+  --ko-navy-1:  #F3F5F8;  /* 页面底灰 */
+  --ko-navy-2:  #E7ECF2;  --ko-navy-3:  #D8DFE7;
+  --ko-navy-4:  #B9C5D4;  --ko-navy-5:  #91A4B9;
+  --ko-navy-6:  #5F7187;  --ko-navy-7:  #31475F;
+  --ko-navy-8:  #233D59;  --ko-navy-9:  #182B42;  --ko-navy-10: #10233A;
+
+  /* ── 文字 ───────────────────────────────────────────────── */
+  --ko-text-primary:        #21374E;
+  --ko-text-secondary:      #5F7187;
+  --ko-text-tertiary:       #8A97A8;
+  --ko-text-on-navy:        #D9E3EF;
+  --ko-text-on-navy-strong: #FFFFFF;
+  --ko-text-on-navy-muted:  #91A4B9;
+
+  /* ── 线与表面 ───────────────────────────────────────────── */
+  --ko-line:          #D8DFE7;
+  --ko-line-soft:     #E8EDF3;
+  --ko-line-navy:     #31445B;
+  --ko-bg-page:       #F3F5F8;
+  --ko-bg-panel:      #FFFFFF;
+  --ko-bg-header:     #F5F7FA;
+  --ko-bg-hover:      #F8FAFC;
+  --ko-bg-navy:       #182B42;
+  --ko-bg-navy-hover: #233D59;
+  --ko-bg-navy-active:#31475F;
+  --ko-accent-on-navy:#E0A3A2;
+  --ko-bg-red-wash:   #FBF1F1;
+  --ko-bg-red-soft:   #F4E8E9;
+
+  /* ── 功能色 ─────────────────────────────────────────────── */
+  --ko-success-bg: #EDF7F1;  --ko-success-line: #C4DFD2;  --ko-success-text: #2D6949;
+  --ko-warning-bg: #FEF3E6;  --ko-warning-line: #F9E0C7;  --ko-warning-text: #9E3610;
+  --ko-error-bg:   #FFF1F1;  --ko-error-line:   #EBC5C7;  --ko-error-text:   #A52A30;
+  --ko-info-bg:    #EEF2F7;  --ko-info-line:    #D8DFE7;  --ko-info-text:    #3C5169;
+
+  /* ── 补充令牌(设计系统正文条款) ─────────────────────────── */
+  --ko-empty-icon: #9EACBD;   /* §5.5 空状态线性图标 */
+  --ko-field-error: #E34D59;  /* §5.2 字段级错误 */
+
+  /* ── 圆角(收敛阶梯: 控件6 / 卡片8 / 弹层12 / 胶囊) ─────── */
+  --ko-radius-control: 6px;
+  --ko-radius-card:    8px;
+  --ko-radius-overlay: 12px;
+  --ko-radius-pill:    999px;
+
+  /* ── 字体栈(系统字体,不加载 webfont) ────────────────────── */
+  --ko-font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC",
+                  "Hiragino Sans GB", "Microsoft YaHei",
+                  "Noto Sans CJK SC", "Source Han Sans SC",
+                  "WenQuanYi Micro Hei", sans-serif;
+  --ko-font-serif: "Songti SC", "Noto Serif CJK SC",
+                   "Source Han Serif SC", "STSong", SimSun, serif;
+  --ko-font-mono: ui-monospace, "SF Mono", Menlo, Consolas,
+                  "Liberation Mono", "Courier New", monospace;
+
+  /* ── 动效(继承上游刻度) ─────────────────────────────────── */
+  --ko-motion-instant: 120ms;
+  --ko-motion-fast:    150ms;
+  --ko-motion-base:    200ms;
+  --ko-motion-slow:    300ms;
+
+  /* ── TDesign 品牌映射(浅色模式,§2.2 湘红色阶) ───────────── */
+  --td-brand-color-1:  var(--ko-red-1);
+  --td-brand-color-2:  var(--ko-red-2);
+  --td-brand-color-3:  var(--ko-red-3);
+  --td-brand-color-4:  var(--ko-red-4);
+  --td-brand-color-5:  var(--ko-red-5);
+  --td-brand-color-6:  var(--ko-red-6);
+  --td-brand-color-7:  var(--ko-red-7);
+  --td-brand-color-8:  var(--ko-red-8);
+  --td-brand-color-9:  var(--ko-red-9);
+  --td-brand-color-10: var(--ko-red-10);
+  --td-brand-color:        var(--ko-red-7);
+  --td-brand-color-hover:  var(--ko-red-6);
+  --td-brand-color-active: var(--ko-red-8);
+  --td-brand-color-focus:  var(--ko-red-2);
+  --td-brand-color-disabled: var(--ko-red-3);
+  --td-brand-color-light:  var(--ko-red-1);
+  --brand-main: var(--ko-red-7);
+
+  --td-text-color-primary:   #21374E;
+  --td-text-color-secondary: #5F7187;
+  --td-text-color-placeholder: #8A97A8;
+  --td-text-color-brand:     var(--ko-red-7);
+  --td-text-color-link:      var(--ko-red-7);
+  --td-bg-color-page:        var(--ko-bg-page);
+  --td-bg-color-container:   #FFFFFF;
+  --td-component-border:     var(--ko-line);
+  --td-component-stroke:     var(--ko-line-soft);
+  --td-radius-medium: 6px;
+  --td-radius-large:  8px;
+  --td-radius-extraLarge: 12px;
+  --td-font-family:    var(--ko-font-sans);
+  --td-font-family-medium: var(--ko-font-sans);
+  --td-font-family-mono:   var(--ko-font-mono);
+}
+
+/* 通用端原生暗色模式下品牌色映射(校园壳不启用暗色) */
+:root:root[theme-mode="dark"] {
+  --td-brand-color:        var(--ko-red-5);
+  --td-brand-color-hover:  var(--ko-red-4);
+  --td-brand-color-active: var(--ko-red-6);
+  --td-brand-color-light:  color-mix(in srgb, var(--ko-red-5) 16%, transparent);
+  --td-text-color-brand:   var(--ko-red-5);
+  --td-text-color-link:    var(--ko-red-5);
+  --brand-main: var(--ko-red-5);
+}
+
+/* 可见焦点环与动效降级(§5.7 / §5.8):
+ * 焦点环只加在校园壳与教学组织页面上,不与上游组件焦点样式冲突;
+ * prefers-reduced-motion 全校生效。 */
+:where(.campus-app, .ko-page, .campus-shell .ko-page) :focus-visible {
+  outline: 2px solid var(--ko-red-7);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

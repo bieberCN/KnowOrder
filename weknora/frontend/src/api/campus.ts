@@ -3,6 +3,10 @@ const base='/api/v1/campus'
 export interface CampusRole{school_id:string;school_name:string;role:'academic'|'teacher'|'student'}
 export interface CampusMe{user:{id:string;email:string;name:string};roles:CampusRole[];initialized:boolean;initialization_allowed:boolean}
 export interface CampusClass{id:string;school_id:string;name:string;major:string;admission_year:number;program_version:string}
+export interface CampusDepartment{id:string;school_id:string;name:string;code:string;major_count:number;class_count:number}
+export interface CampusMajor{id:string;school_id:string;department_id:string;name:string;code:string}
+export interface DepartmentInvite{id:string;type:string;class_ids:string[];max_uses:number;uses:number;expires_at:string;revoked:boolean;created_at:string}
+export interface DepartmentInviteCreated{id:string;token:string;join_path:string;expires_at:string;class_ids:string[]}
 export interface CampusCourse{id:string;school_id:string;class_id:string;class_name:string;name:string;code:string;term:string;teacher_id:string;teacher_name:string;active:boolean;enrollment_status:string;major:string;admission_year:number;program_version:string}
 export interface CampusLibrary{id:string;name:string;scope:'personal'|'course';owner_id:string;course_id:string;can_manage:boolean;created_at:string}
 export interface CampusFile{id:string;library_id:string;name:string;size:number;published:boolean;created_at:string}
@@ -16,6 +20,12 @@ export const campusAPI={
  bootstrap:(name:string)=>data<any>(post(base+'/bootstrap',{name})),
  classes:(school:string)=>data<CampusClass[]>(get(base+'/classes'+query(school))),
  createClass:(value:Omit<CampusClass,'id'>)=>data<CampusClass>(post(base+'/classes',value)),
+  departments:(school:string)=>data<CampusDepartment[]>(get(base+'/departments'+query(school))),
+  createDepartment:(value:{school_id:string;name:string;code:string})=>data<CampusDepartment>(post(base+'/departments',value)),
+  majors:(school:string,departmentId?:string)=>data<CampusMajor[]>(get(base+'/majors'+query(school)+(departmentId?'&department_id='+encodeURIComponent(departmentId):''))),
+  createMajor:(value:{school_id:string;department_id:string;name:string;code:string})=>data<CampusMajor>(post(base+'/majors',value)),
+  departmentInvites:(departmentId:string)=>data<DepartmentInvite[]>(get(base+'/departments/'+encodeURIComponent(departmentId)+'/invites')),
+  createDepartmentInvite:(departmentId:string,value:{class_ids?:string[];valid_days:number;max_uses:number})=>data<DepartmentInviteCreated>(post(base+'/departments/'+encodeURIComponent(departmentId)+'/invites',value)),
  roles:(school:string)=>data<any[]>(get(base+'/roles'+query(school))),
  searchUsers:(school:string,q:string)=>data<any[]>(get(base+'/directory'+query(school)+'&q='+encodeURIComponent(q))),
  grantRole:(school_id:string,user_id:string,role:string)=>data<any>(post(base+'/roles',{school_id,user_id,role})),

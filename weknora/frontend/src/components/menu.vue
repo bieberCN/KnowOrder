@@ -88,7 +88,8 @@
             </div>
             <div class="menu_box" :class="{ 'menu_box--sticky': item.children && !uiStore.sidebarCollapsed }"
                 v-for="(item, index) in topMenuItems" :key="index">
-                <t-tooltip :content="item.title" placement="right" :disabled="!uiStore.sidebarCollapsed">
+                <div v-if="item.type === 'group'" class="menu_group_label" :data-guide="`nav-group-${item.title}`">{{ item.title }}</div>
+                <t-tooltip v-else :content="item.title" placement="right" :disabled="!uiStore.sidebarCollapsed">
                     <div @click="handleMenuClick(item.path)" @mouseenter="mouseenteMenu(item.path)"
                         @mouseleave="mouseleaveMenu(item.path)" :data-guide="`nav-${item.path}`"
                         :class="['menu_item', item.childrenPath && item.childrenPath == currentpath ? 'menu_item_c_active' : isMenuItemActive(item.path) ? 'menu_item_active' : '']">
@@ -394,7 +395,7 @@ const activeBucket = computed(() => sessionBuckets.value[activeSessionBucketKey.
 const hasAnySession = computed(() =>
     Object.values(sessionBuckets.value).some((bucket) => bucket.items.length > 0),
 );
-type MenuItem = { title: string; icon: string; path: string; childrenPath?: string; children?: any[] };
+type MenuItem = { title: string; icon?: string; path?: string; childrenPath?: string; children?: any[]; type?: 'item' | 'group' };
 const { menuArr, visibleMenuArr } = storeToRefs(usemenuStore);
 let activeSubmenu = ref<string>('');
 const isLiteEdition = ref(false);
@@ -472,6 +473,24 @@ const isMenuItemActive = (itemPath: string): boolean => {
             return currentRoute === 'organizationList';
         case 'creatChat':
             return currentRoute === 'kbCreatChat' || currentRoute === 'globalCreatChat';
+        case 'campus/departments':
+            return currentRoute === 'campusDepartments';
+        case 'campus/classes':
+            return currentRoute === 'campusClasses';
+        case 'campus/invites':
+            return currentRoute === 'campusInvites';
+        case 'campus/courses':
+            return currentRoute === 'campusCourses' || currentRoute === 'campusCourseDetail';
+        case 'campus/exams':
+            return currentRoute === 'campusExams' || currentRoute === 'campusExam';
+        case 'campus/libraries':
+            return currentRoute === 'campusLibraries';
+        case 'campus/roles':
+            return currentRoute === 'campusRoles';
+        case 'campus/audit':
+            return currentRoute === 'campusAudit';
+        case 'campus/students/import':
+            return currentRoute === 'campusStudentImport';
         case 'settings':
             return currentRoute === 'settings';
         default:
@@ -501,17 +520,27 @@ const TOP_MENU_PATHS = new Set(['creatChat', 'knowledge-bases', 'artifacts', 'ag
 
 const topMenuItems = computed<MenuItem[]>(() => {
     const original = (visibleMenuArr.value as unknown as MenuItem[]).filter(item => TOP_MENU_PATHS.has(item.path));
-    const campusItems: MenuItem[] = [
-      {title:'班级与课程',path:'campus/courses',icon:'zhishiku'},
-      {title:'考试与成绩',path:'campus/exams',icon:'artifact'},
-      {title:'个人课程资料',path:'campus/libraries',icon:'zhishiku'},
-    ];
-    if(campus.availablePortals.includes('academic')) campusItems.push(
-      {title:'校园身份授权',path:'campus/roles',icon:'organization'},
-      {title:'校园操作记录',path:'campus/audit',icon:'automation'},
-      {title:'学生批量导入',path:'campus/students/import',icon:'organization'},
+    // 教务端「教学组织」入口(架构定稿 2.2): 院系与专业 / 班级 / 邀请中心为 P1 落地页;
+    // 班级已收敛到独立页面,旧「班级与课程」对教务收敛为「课程空间」;教师/学生入口不动。
+    const campusItems: MenuItem[] = [];
+    if (campus.availablePortals.includes('academic')) campusItems.push(
+      { type: 'group', title: '教学组织' },
+      { title: '院系与专业', path: 'campus/departments', icon: 'organization' },
+      { title: '班级', path: 'campus/classes', icon: 'zhishiku' },
+      { title: '邀请中心', path: 'campus/invites', icon: 'agent' },
+      { title: '课程空间', path: 'campus/courses', icon: 'zhishiku' },
+      { title: '考试与成绩', path: 'campus/exams', icon: 'artifact' },
+      { title: '个人课程资料', path: 'campus/libraries', icon: 'zhishiku' },
+      { title: '校园身份授权', path: 'campus/roles', icon: 'organization' },
+      { title: '校园操作记录', path: 'campus/audit', icon: 'automation' },
+      { title: '学生批量导入', path: 'campus/students/import', icon: 'organization' },
     );
-    return [...original,{title:'模型与系统设置',path:'settings',icon:'setting'},...campusItems];
+    else campusItems.push(
+      { title: '班级与课程', path: 'campus/courses', icon: 'zhishiku' },
+      { title: '考试与成绩', path: 'campus/exams', icon: 'artifact' },
+      { title: '个人课程资料', path: 'campus/libraries', icon: 'zhishiku' },
+    );
+    return [...original, { title: '模型与系统设置', path: 'settings', icon: 'setting' }, ...campusItems];
 });
 
 const bottomMenuItems = computed<MenuItem[]>(() => {
@@ -1496,6 +1525,19 @@ const resizeSidebar = (delta: number, keyboard: boolean) => {
             background: var(--td-bg-color-sidebar);
         }
     }
+
+    // 侧栏分组标签(设计系统 §4.1:12px 次级色,分组间视觉分隔;折叠态隐藏)
+    .menu_group_label {
+        margin: 14px var(--sidebar-inset-x) 2px;
+        padding: 2px var(--sidebar-inset-x) 2px;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.4;
+        color: var(--td-text-color-placeholder);
+        user-select: none;
+        white-space: nowrap;
+    }
+    .aside_box--collapsed .menu_group_label { display: none; }
 
 
     .active-upload {

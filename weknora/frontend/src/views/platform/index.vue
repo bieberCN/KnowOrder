@@ -51,7 +51,7 @@ watch(()=>route.fullPath,()=>{mobileMenuOpen.value=false});
 const isCampusRoute = computed(()=>route.path.startsWith('/platform/campus'));
 
 
-const workspacePageName = computed(()=>({campusHome:'校园工作台',globalCreatChat:'新对话',kbCreatChat:'新对话',chat:'新对话',knowledgeBaseList:'知识库',knowledgeBaseDetail:'知识库详情',agentList:'Agent 助理',automationList:'自动任务',toolbox:'工具箱',organizationList:'共享空间',settings:'设置'}[String(route.name)]|| (isCampusRoute.value ? '校园工作台' : '工作台')));
+const workspacePageName = computed(()=>({campusHome:'校园工作台',globalCreatChat:'新对话',kbCreatChat:'新对话',chat:'新对话',knowledgeBaseList:'知识库',knowledgeBaseDetail:'知识库详情',agentList:'Agent 助理',automationList:'自动任务',toolbox:'工具箱',organizationList:'共享空间',settings:'设置',campusDepartments:'院系与专业',campusClasses:'班级',campusInvites:'邀请中心'}[String(route.name)]|| (isCampusRoute.value ? '校园工作台' : '工作台')));
 const router = useRouter();
 const commandPaletteStore = useCommandPaletteStore();
 const uiStore = useUIStore();

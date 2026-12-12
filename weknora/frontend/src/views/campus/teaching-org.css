@@ -1,0 +1,263 @@
+/* KnowOrder 教学组织页共享样式(院系与专业 / 班级 / 邀请中心)
+ * 全部引用 knoworder-tokens.css 变量,禁止直写色值/字号;
+ * 表格与表单沿用 TDesign 组件,仅做变量级皮肤收敛(设计系统 §4.3/§5)。 */
+
+.ko-page {
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: clamp(20px, 3vw, 48px);
+  background: var(--ko-bg-page);
+  color: var(--ko-text-primary);
+  font-family: var(--ko-font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.ko-page *, .ko-page *::before, .ko-page *::after { box-sizing: border-box; }
+
+/* ── 页头 ─────────────────────────────────────────────── */
+.ko-header { margin-bottom: 20px; }
+.ko-header h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ko-text-primary);
+}
+.ko-header p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ko-text-secondary);
+}
+
+/* ── 页面级错误条(§5.6) ───────────────────────────────── */
+.ko-error-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--ko-error-line);
+  border-radius: var(--ko-radius-control);
+  background: var(--ko-error-bg);
+  color: var(--ko-error-text);
+  font-size: 13px;
+}
+.ko-error-bar .ko-error-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* ── 面板(纸白) ───────────────────────────────────────── */
+.ko-panel {
+  margin-bottom: 20px;
+  padding: 24px;
+  border: 1px solid var(--ko-line);
+  border-radius: var(--ko-radius-card);
+  background: var(--ko-bg-panel);
+}
+.ko-panel-title {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ko-text-primary);
+}
+.ko-panel-sub { margin: 0; font-size: 12px; color: var(--ko-text-secondary); }
+.ko-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.ko-panel-head .ko-panel-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* 一行统计文字(§6.2:不铺数据卡墙) */
+.ko-stats-line { margin: 0; font-size: 13px; color: var(--ko-text-secondary); }
+.ko-stats-line .ko-num { font-variant-numeric: tabular-nums; }
+
+/* ── 空状态(§5.5:图标 + 标题 + 说明 + 动作) ───────────── */
+.ko-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 48px 24px;
+  text-align: center;
+}
+.ko-empty .ko-empty-icon { color: var(--ko-empty-icon); margin-bottom: 8px; }
+.ko-empty h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ko-info-text);
+}
+.ko-empty p {
+  margin: 0 0 16px;
+  max-width: 400px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ko-text-secondary);
+}
+.ko-empty .ko-empty-actions { display: flex; gap: 8px; }
+
+/* 表内空态一行(§5.5) */
+.ko-table-empty {
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ko-text-secondary);
+}
+
+/* ── 表格皮肤收敛(§5.3:表头 12px/500,行线,无斑马纹) ──── */
+.ko-page .t-table { background: transparent; font-size: 13px; }
+.ko-page .t-table th {
+  background: var(--ko-bg-header);
+  color: var(--ko-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--ko-line-soft);
+}
+.ko-page .t-table td { border-bottom: 1px solid var(--ko-line-soft); }
+.ko-page .t-table tbody tr {
+  background: transparent;
+  transition: background-color var(--ko-motion-fast) ease;
+}
+.ko-page .t-table tbody tr:hover { background: var(--ko-bg-hover); }
+.ko-page .t-table__empty { padding: 0; }
+.ko-page .ko-num { font-variant-numeric: tabular-nums; }
+.ko-page .ko-mono { font-family: var(--ko-font-mono); }
+/* 表格列单元格字体类(className 挂到 TDesign 内部渲染的 td/th 上,必须放在非 scoped 样式里) */
+.ko-page .ko-cell-num { font-variant-numeric: tabular-nums; }
+.ko-page .ko-cell-mono { font-family: var(--ko-font-mono); }
+
+/* ── 表单(§5.2:标签在上,13px/500,字段间距 20px) ─────── */
+.ko-page .t-form__item { margin-bottom: 20px; }
+.ko-page .t-form__label {
+  color: var(--ko-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.ko-page .t-input, .ko-page .t-select, .ko-page .t-input-number { font-size: 14px; }
+.ko-form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.ko-form-hint { margin: 0; font-size: 12px; line-height: 1.55; color: var(--ko-text-secondary); }
+
+/* ── 院系树列表(§4.3 树型模块:左列 280px 白面板) ─────── */
+.ko-dept-list { display: flex; flex-direction: column; min-height: 220px; }
+.ko-dept-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 12px 14px 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--ko-line-soft);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--ko-motion-fast) ease;
+}
+.ko-dept-item:hover { background: var(--ko-bg-hover); }
+.ko-dept-item.is-selected { background: var(--ko-red-1); }
+.ko-dept-item.is-selected::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--ko-red-7);
+}
+.ko-dept-item .ko-dept-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ko-text-primary);
+}
+.ko-dept-item.is-selected .ko-dept-name { color: var(--ko-red-9); }
+.ko-dept-item .ko-dept-code { font-family: var(--ko-font-mono); font-size: 12px; color: var(--ko-text-secondary); }
+.ko-dept-item .ko-dept-counts { margin: 2px 0 0; font-size: 12px; color: var(--ko-text-tertiary); }
+.ko-dept-footer { margin-top: auto; padding-top: 8px; text-align: left; }
+
+/* ── 邀请码展示(mono,一次性) ─────────────────────────── */
+.ko-token-box {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px dashed var(--ko-line);
+  border-radius: var(--ko-radius-control);
+  background: var(--ko-bg-header);
+  text-align: center;
+}
+.ko-token-box .ko-token {
+  margin: 0;
+  font-family: var(--ko-font-mono);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 1px;
+  word-break: break-all;
+  color: var(--ko-text-primary);
+  user-select: all;
+}
+.ko-notice-red {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--ko-error-line);
+  border-radius: var(--ko-radius-control);
+  background: var(--ko-bg-red-wash);
+  color: var(--ko-error-text);
+  font-size: 13px;
+}
+.ko-notice-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--ko-info-line);
+  border-radius: var(--ko-radius-control);
+  background: var(--ko-info-bg);
+  color: var(--ko-info-text);
+  font-size: 13px;
+}
+
+/* ── 工具栏(搜索 + 计数) ─────────────────────────────── */
+.ko-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.ko-toolbar .ko-toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ko-toolbar .ko-count { font-size: 12px; color: var(--ko-text-secondary); }
+.ko-toolbar .ko-count .ko-num { font-variant-numeric: tabular-nums; }
+
+/* 生成邀请码表单行(标签在上,等宽换行) */
+.ko-invite-form { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; }
+.ko-invite-form .ko-field { display: flex; flex-direction: column; gap: 8px; min-width: 180px; }
+.ko-invite-form .ko-field-label { font-size: 13px; font-weight: 500; color: var(--ko-text-secondary); }
+.ko-invite-form .ko-field--classes { flex: 1 1 260px; }
+
+/* 邀请列表状态列 */
+.ko-status-cell { display: inline-flex; }
+
+/* ── 响应式(§4.7) ────────────────────────────────────── */
+@media (max-width: 1180px) {
+  .ko-dept-grid { grid-template-columns: 240px minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .ko-page { padding: 24px 18px; }
+  .ko-panel { padding: 20px; }
+  .ko-dept-grid { grid-template-columns: 1fr; }
+  .ko-invite-form { flex-direction: column; align-items: stretch; }
+  .ko-invite-form .ko-field { min-width: 0; }
+}

@@ -110,6 +110,10 @@ const router = createRouter({
         { path: "campus/courses/:courseId", name: "campusCourseDetail", component: () => import("../views/campus/CourseDetail.vue"), meta: { requiresAuth: true } },
         { path: "campus/exams/:examId", name: "campusExam", component: () => import("../views/campus/CampusHome.vue"), meta: { requiresAuth: true } },
         { path: "campus/students/import", name: "campusStudentImport", component: () => import("../views/campus/StudentImport.vue"), meta: { requiresAuth: true } },
+        // 教学组织(教务端 P1): 院系与专业 / 班级 / 邀请中心(架构定稿 2.2)
+        { path: "campus/departments", name: "campusDepartments", component: () => import("../views/campus/DepartmentsView.vue"), meta: { requiresAuth: true } },
+        { path: "campus/classes", name: "campusClasses", component: () => import("../views/campus/ClassesView.vue"), meta: { requiresAuth: true } },
+        { path: "campus/invites", name: "campusInvites", component: () => import("../views/campus/InvitesView.vue"), meta: { requiresAuth: true } },
         {
           path: "tenant",
           redirect: "/platform/settings"
